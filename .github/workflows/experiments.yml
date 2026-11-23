@@ -1,0 +1,173 @@
+# Full experiments of AIG-IFRVFL (GIF), split into one job per dataset and study.
+# Start it by hand: Actions tab -> "experiments" -> "Run workflow" (mode cv10 = full run, quick = smoke test).
+# The merged results are the "results" artifact of the run.
+name: experiments
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "cv10 = full experiments, quick = smoke test on 4 datasets"
+        type: choice
+        options: [cv10, quick]
+        default: cv10
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUNBUFFERED: "1"
+  NOISE_MODELS: "AIG-IFRVFL (GIF),AIG GIF - iteration,AIG GIF + refurbishment,AIG GIF q=2 (Pythagorean),AIG GIF q=3 (Fermatean),AIG GIF - hesitation,AIG GIF - LOO trust,AIG GIF + entropy damping,AIG-IFRVFL (tuned),RVFL,CW-RVFL,GB-RVFL,IF-RVFL,GE-IFRVFL-CIL"
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      datasets: ${{ steps.list.outputs.datasets }}
+      appmode: ${{ steps.list.outputs.appmode }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - run: pip install -r requirements-lock.txt
+      - run: python test_aig_ifrvfl.py
+      - run: python download_keel.py
+      - id: list
+        run: |
+          python - >> "$GITHUB_OUTPUT" <<'EOF'
+          import json, os
+          from experiment_utils import load_keel_dir
+          names = list(load_keel_dir("data"))
+          quick = os.environ["MODE"] == "quick"
+          print("datasets=" + json.dumps(names[:4] if quick else names))
+          print("appmode=" + ("quick" if quick else "full"))
+          EOF
+        env:
+          MODE: ${{ inputs.mode }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: data
+          path: data
+          retention-days: 7
+
+  main:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        dataset: ${{ fromJSON(needs.setup.outputs.datasets) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - run: pip install -r requirements-lock.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: data
+          path: data
+      - run: python run_experiments.py --mode "${{ inputs.mode }}" --balanced --candidate --only "${{ matrix.dataset }}" --data data --out out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: main-${{ matrix.dataset }}
+          path: out/main_results.csv
+          retention-days: 30
+
+  noise:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        dataset: ${{ fromJSON(needs.setup.outputs.datasets) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - run: pip install -r requirements-lock.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: data
+          path: data
+      - run: python run_noise.py --mode "${{ inputs.mode }}" --models "$NOISE_MODELS" --noise 0,0.05,0.1,0.2 --schemes random,minority --only "${{ matrix.dataset }}" --data data --out out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: noise-${{ matrix.dataset }}
+          path: out/main_results.csv
+          retention-days: 30
+
+  application-and-sensitivity:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - run: pip install -r requirements-lock.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: data
+          path: data
+      - run: python run_application.py --mode "${{ needs.setup.outputs.appmode }}" --candidate --balanced --data data --out results/application_proposed
+      - run: python run_sensitivity.py --mode "${{ needs.setup.outputs.appmode }}" --variant "AIG-IFRVFL (GIF)" --data data --out results/sensitivity_proposed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: application-sensitivity
+          path: results
+          retention-days: 30
+
+  merge:
+    needs: [setup, main, noise, application-and-sensitivity]
+    if: always() && needs.setup.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - run: pip install -r requirements-lock.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: data
+          path: data
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+          pattern: main-*
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+          pattern: noise-*
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: application-sensitivity
+          path: results
+      - run: python merge_results.py art results
+      - run: python run_experiments.py --mode "${{ inputs.mode }}" --report-only --balanced --candidate --data data --out results/all_main
+      - run: python run_noise.py --mode "${{ inputs.mode }}" --report-only --models "$NOISE_MODELS" --noise 0,0.05,0.1,0.2 --schemes random,minority --data data --out results/all_noise
+      - run: python compare_proposed.py results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: results
+          retention-days: 90
