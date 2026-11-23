@@ -1,5 +1,7 @@
 # Full experiments of AIG-IFRVFL (GIF), split into one job per dataset and study.
 # Start it by hand: Actions tab -> "experiments" -> "Run workflow" (mode cv10 = full run, quick = smoke test).
+# "models" empty runs everything; a comma-separated list runs only those models in the main study (no noise,
+# application or sensitivity), e.g. to compare candidate improvements with the proposed model.
 # The merged results are the "results" artifact of the run.
 name: experiments
 
@@ -11,12 +13,17 @@ on:
         type: choice
         options: [cv10, quick]
         default: cv10
+      models:
+        description: "empty = all experiments; or comma-separated model names (main study only)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
 env:
   PYTHONUNBUFFERED: "1"
+  MODELS: ${{ inputs.models }}
   NOISE_MODELS: "AIG-IFRVFL (GIF),AIG GIF - iteration,AIG GIF + refurbishment,AIG GIF q=2 (Pythagorean),AIG GIF q=3 (Fermatean),AIG GIF - hesitation,AIG GIF - LOO trust,AIG GIF + entropy damping,AIG-IFRVFL (tuned),RVFL,CW-RVFL,GB-RVFL,IF-RVFL,GE-IFRVFL-CIL"
 
 jobs:
@@ -74,7 +81,12 @@ jobs:
         with:
           name: data
           path: data
-      - run: python run_experiments.py --mode "${{ inputs.mode }}" --balanced --candidate --only "${{ matrix.dataset }}" --data data --out out
+      - run: |
+          if [ -n "$MODELS" ]; then
+            python run_experiments.py --mode "${{ inputs.mode }}" --models "$MODELS" --only "${{ matrix.dataset }}" --data data --out out
+          else
+            python run_experiments.py --mode "${{ inputs.mode }}" --balanced --candidate --only "${{ matrix.dataset }}" --data data --out out
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -84,6 +96,7 @@ jobs:
 
   noise:
     needs: setup
+    if: inputs.models == ''
     runs-on: ubuntu-latest
     timeout-minutes: 345
     strategy:
@@ -113,6 +126,7 @@ jobs:
 
   application-and-sensitivity:
     needs: setup
+    if: inputs.models == ''
     runs-on: ubuntu-latest
     timeout-minutes: 345
     steps:
@@ -157,17 +171,25 @@ jobs:
           path: art
           pattern: main-*
       - uses: actions/download-artifact@v4
+        if: inputs.models == ''
         with:
           path: art
           pattern: noise-*
       - uses: actions/download-artifact@v4
+        if: inputs.models == ''
         continue-on-error: true
         with:
           name: application-sensitivity
           path: results
       - run: python merge_results.py art results
-      - run: python run_experiments.py --mode "${{ inputs.mode }}" --report-only --balanced --candidate --data data --out results/all_main
-      - run: python run_noise.py --mode "${{ inputs.mode }}" --report-only --models "$NOISE_MODELS" --noise 0,0.05,0.1,0.2 --schemes random,minority --data data --out results/all_noise
+      - run: |
+          if [ -n "$MODELS" ]; then
+            python run_experiments.py --mode "${{ inputs.mode }}" --report-only --models "$MODELS" --data data --out results/all_main
+          else
+            python run_experiments.py --mode "${{ inputs.mode }}" --report-only --balanced --candidate --data data --out results/all_main
+          fi
+      - if: inputs.models == ''
+        run: python run_noise.py --mode "${{ inputs.mode }}" --report-only --models "$NOISE_MODELS" --noise 0,0.05,0.1,0.2 --schemes random,minority --data data --out results/all_noise
       - run: python compare_proposed.py results
       - uses: actions/upload-artifact@v4
         with:
