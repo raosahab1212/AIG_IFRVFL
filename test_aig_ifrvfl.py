@@ -147,6 +147,23 @@ def test_entropy_assisted_options():
     assert np.allclose(damp.w_, w_expected / w_expected.mean())
 
 
+def test_seed_ensemble_and_variant_specs():
+    """The ensemble averages its members; every candidate entry builds a pipeline with matching parameter names."""
+    from run_experiments import CANDIDATE_MODELS, SeedEnsemble, build_model
+    X, y = data(n=200)
+    ens = SeedEnsemble(make_variant("AIG-IFRVFL (GIF)", random_state=3), n=3).fit(X, y)
+    members = [make_variant("AIG-IFRVFL (GIF)", random_state=3 + k).fit(X, y).decision_function(X) for k in range(3)]
+    assert np.allclose(ens.decision_function(X), np.mean(members, axis=0))
+    assert set(ens.predict(X)) <= set(np.unique(y))
+    for name in CANDIDATE_MODELS:
+        est, space = build_model(name, 0, CANDIDATE_MODELS)
+        valid = est.get_params(deep=True)
+        assert all(k in valid for k in space), (name, [k for k in space if k not in valid])
+    est, space = build_model("AIG GIF ensemble x5", 0, CANDIDATE_MODELS)
+    est.set_params(**{k: v[0] for k, v in space.items()}).fit(X, y)
+    assert len(est[-1].estimators_) == 5
+
+
 def test_threshold_offset_is_consistent():
     X, y = data(ir=15)
     m = make_variant("AIG-IFRVFL (tuned)", threshold="auto").fit(X, y)

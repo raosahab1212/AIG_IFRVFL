@@ -1,23 +1,33 @@
-# AIG-IFRVFL: Granular-Ball Intuitionistic-Fuzzy Weighting for Imbalanced RVFL Networks
+# AIG-IFRVFL: Granular-Ball q-Rung Orthopair Fuzzy RVFL for Class-Imbalance Learning
 
-This repository contains the code and the complete experimental results of the paper
+This repository contains the code and the experimental results of the paper
 
 > P. Yadav and A. K. Tiwari, "Granular-Ball Intuitionistic-Fuzzy Weighting for Imbalanced Random Vector Functional
-> Link Networks: Formulation, Analysis and Evaluation," manuscript, 2026.
+> Link Networks," manuscript, 2026.
 
 If you use this code, please cite the paper (the citation will be updated after publication).
 
 ## Description
 
-AIG-IFRVFL splits the training set into granular balls with a prevalence-balanced (rarity-calibrated) purity rule.
-Each ball yields an intuitionistic-fuzzy membership, non-membership and hesitation from its balanced class
-composition and geometric ambiguity, and a scale-free reliability. The RVFL network is fitted on all samples with
-weights `omega_i = R_{y_i}^alpha * Q_{j(i)}^beta * mu_{j(i),y_i}^gamma` (class rarity, ball reliability, label
-consistency), using the closed-form weighted ridge solution of the output layer.
+The proposed model, **AIG-IFRVFL (GIF)**, combines granular balls, a fuzzy layer and an RVFL network:
+
+1. **Granular balls.** The training set is split into balls by 2-means with a rarity-calibrated (prevalence-balanced)
+   purity rule and an adaptive purity threshold, so minority regions are covered by finer balls.
+2. **Granular fuzzy layer.** A class-weighted RVFL is fitted once; every sample receives the trust
+   `s_i = sigmoid(m_i / t)` from its exact closed-form leave-one-out margin `m_i`. The rarity-calibrated membership
+   of each ball is computed from these trusted counts, and the ball triple is a q-rung orthopair fuzzy set:
+   `mu^q + nu^q + pi^q = 1`, `nu^q = (1 - mu^q)(1 - b_j)`, `pi^q = (1 - mu^q) b_j`, with the geometric ambiguity `b_j`
+   of the ball as hesitation (`q = 1` intuitionistic, the default; `q = 2` Pythagorean; `q = 3` Fermatean).
+   The trust is refined over three rounds.
+3. **Weighted RVFL.** The network is fitted on all samples with weights `omega_i = R_{y_i} (1 - nu_{j(i), y_i}^q)^(1/q)`
+   (class rarity times trust), using the closed-form weighted ridge solution of the output layer.
+
+Options for the ablations: label refurbishment, entropy-based hesitation, Szmidt-Kacprzyk entropy damping,
+per-sample instead of ball-level trust, and the earlier reliability / consistency weighting (`AIG-IFRVFL (tuned)`).
 
 The repository also contains re-implementations of three published competitors (`competitors.py`):
 
-* **GB-RVFL**: M. Sajid, A. Quadir, M. Tanveer, Pattern Recognition, 2025 (arXiv:2409.16735).
+* **GB-RVFL**: M. Sajid, A. Quadir, M. Tanveer, Pattern Recognition, 2025 (doi:10.1016/j.patcog.2024.111142).
 * **GE-IFRVFL-CIL**: M. A. Ganaie, M. Sajid, A. K. Malik, M. Tanveer, IEEE TNNLS, 2024 (doi:10.1109/TNNLS.2024.3353531).
 * **IF-RVFL**: the intuitionistic-fuzzy RVFL, i.e., GE-IFRVFL-CIL without graph embedding and class weights.
 
@@ -26,34 +36,39 @@ The repository also contains re-implementations of three published competitors (
 ```python
 from aig_ifrvfl import make_variant
 
-model = make_variant("AIG-IFRVFL (tuned)", random_state=0)
+model = make_variant("AIG-IFRVFL (GIF)", random_state=0)
 model.fit(X_train, y_train)
 y_pred = model.predict(X_test)
 scores = model.decision_function(X_test)
 ```
 
-`AIGIFRVFL` is a scikit-learn estimator, so `clone`, `Pipeline` and `GridSearchCV` work. Default hyper-parameters of
-the `AIG-IFRVFL (tuned)` variant: 100 hidden nodes, tanh activation, regularisation `lam = 0.1`, `alpha = beta =
-gamma = 1`, minimum ball size `n_min = 10`, adaptive purity threshold `tau0 = 0.6`, `kappa = 0.3`,
-`tau in [0.55, 0.95]`, output-layer intercept, argmax decision. In the experiments `lam`, the number of hidden nodes,
-`n_max`, `beta` and `gamma` are tuned inside the training folds (see `run_experiments.py`).
+`AIGIFRVFL` is a scikit-learn estimator, so `clone`, `Pipeline` and `GridSearchCV` work. Defaults of the
+`AIG-IFRVFL (GIF)` variant: 100 hidden nodes, tanh activation, `lam = 0.1`, minimum ball size `n_min = 10`,
+adaptive purity threshold `tau0 = 0.6`, `kappa = 0.3`, `tau in [0.55, 0.95]`, trust temperature `t = 0.25`,
+`q_rung = 1`, three trust rounds, output-layer intercept, argmax decision. In the experiments `lam`, the number of
+hidden nodes, `n_max` and the temperature are tuned inside the training folds (see `run_experiments.py`).
 
 ## Reproducing the experiments
 
+**On GitHub Actions (recommended, about one hour).** Actions tab -> `experiments` -> Run workflow. `mode = quick`
+is a smoke test on 4 datasets; `mode = cv10` runs every experiment, one job per dataset and study, and the merged
+results are the run's `results` artifact. Entering model names in `models` runs only those models in the main study.
+
+**On one machine.**
+
 ```
-pip install -r requirements.txt
+pip install -r requirements-lock.txt     # exact versions used for the results
 python download_keel.py                  # 34 KEEL datasets and the heart-failure data -> data/
-python test_aig_ifrvfl.py                # unit tests, about 1 min
-python run_experiments.py --ablations    # main comparison and ablations -> results/main/
-python run_noise.py                      # label-noise study (0, 5, 10, 20 % random flips) -> results/noise/
-python run_sensitivity.py                # parameter effect and ball-parameter sensitivity -> results/sensitivity/
-python run_application.py                # heart-failure mortality prediction -> results/application/
-run_full_offline.bat                     # all experiments of the proposed AIG-IFRVFL (GIF), offline (see RUN_OFFLINE.md)
-python make_figures.py                   # figures -> results/main/figures/
+python test_aig_ifrvfl.py                # unit tests
+python run_experiments.py --balanced --candidate   # main comparison -> results/main/
+python run_noise.py --candidate --schemes random,minority   # label-noise study -> results/noise/
+python run_sensitivity.py --variant "AIG-IFRVFL (GIF)"     # parameter studies -> results/sensitivity/
+python run_application.py --candidate --balanced            # heart-failure mortality -> results/application/
 ```
 
-`python run_experiments.py --mode quick` runs a short smoke test. Runs are check-pointed per dataset and resume when
-restarted.
+`run_full_offline.bat` runs all experiments of the proposed model without internet access (see `RUN_OFFLINE.md`).
+Every script accepts `--mode quick` for a short smoke test; `run_experiments.py` and `run_noise.py` also accept
+`--only <datasets>` for a subset. Runs are check-pointed per dataset and resume when restarted.
 
 Protocol: stratified 10-fold cross-validation with min-max normalised features; inside every training fold, each
 model is tuned by a stratified 3-fold random search with 20 configurations, selected by G-mean. Imputation,
@@ -61,39 +76,35 @@ normalisation, class weights and ball construction are fitted on the training fo
 AUC = (1 + TPR - FPR) / 2, F-measure, G-mean1 = sqrt(TPR * TNR) and G-mean2 = sqrt(precision * recall), with the
 minority class as the positive class; the threshold-free minority ROC-AUC and PR-AUC are also recorded.
 
-Compared models: RVFL, class-weighted RVFL, GB-RVFL, IF-RVFL and GE-IFRVFL-CIL (RVFL family), and logistic
-regression, RBF SVM, random forest, extra trees, AdaBoost, XGBoost, LightGBM and CatBoost (standard machine-learning
-algorithms, without class weights or re-sampling).
-
-Test environment: Windows 11, 8-core CPU, no GPU; Python 3.13, NumPy 2.2, SciPy 1.16, scikit-learn 1.7,
-pandas 2.3, imbalanced-learn 0.14, XGBoost 3.4, LightGBM 4.7, CatBoost 1.2. On this machine the main comparison
-takes about 4.5 hours, the noise study about 4.5 hours, and the sensitivity and application studies a few minutes.
+Compared models: RVFL, class-weighted RVFL, GB-RVFL, IF-RVFL, GE-IFRVFL-CIL and the earlier AIG-IFRVFL (RVFL
+family); logistic regression, RBF SVM, random forest, extra trees, AdaBoost, XGBoost, LightGBM and CatBoost, each
+without and with class-balanced weights.
 
 ## Results
 
 The `results/` folder contains the raw per-fold results (`main_results.csv`) of every study, summary tables,
 statistical tests (Friedman, Iman-Davenport, Nemenyi, Wilcoxon-Holm, win/tie/loss), figures and a `REPORT.md` for
-each study. On 34 datasets AIG-IFRVFL has the best mean AUC (81.70 %) and G-mean1 (78.69 %) of 14 models and
-significantly outperforms GB-RVFL, IF-RVFL, GE-IFRVFL-CIL and the eight machine-learning algorithms on these metrics;
-the unweighted algorithms are more accurate. AIG-IFRVFL is statistically tied with the class-weighted RVFL. The
-ablations show that its gains come from sample-level training; the intuitionistic-fuzzy weights do not improve any
-metric, neither on clean data nor under label noise.
+each study. `compare_proposed.py` writes the paired comparison of the proposed model with every other model.
 
 ## Files
 
 | File | Description |
 |---|---|
-| `aig_ifrvfl.py` | AIG-IFRVFL model: granular-ball construction, intuitionistic-fuzzy layer, weighted RVFL |
+| `aig_ifrvfl.py` | Model: granular balls, granular q-rung orthopair fuzzy layer, weighted RVFL |
 | `competitors.py` | Re-implementations of GB-RVFL, IF-RVFL and GE-IFRVFL-CIL |
 | `experiment_utils.py` | KEEL loader, metrics, Friedman / Nemenyi / Wilcoxon-Holm tests |
-| `run_experiments.py` | Main cross-validation comparison and component ablations |
-| `run_noise.py` | Label-noise robustness study |
-| `run_sensitivity.py` | Parameter effect and sensitivity to the ball-construction parameters |
+| `run_experiments.py` | Main cross-validation comparison, ablations and candidate variants |
+| `run_noise.py` | Label-noise robustness study (random and minority-only flips) |
+| `run_sensitivity.py` | Parameter effect and sensitivity study |
 | `run_application.py` | Cardiovascular application (heart-failure mortality) |
+| `compare_proposed.py` | Paired comparison of the proposed model with all other models |
+| `merge_results.py` | Merges the per-dataset results of a split (GitHub Actions) run |
 | `make_figures.py` | Figures from a results folder |
 | `download_keel.py` | Downloads the 34 KEEL datasets and the heart-failure dataset |
-| `test_aig_ifrvfl.py` | Unit tests (closed-form leave-one-out, threshold search, competitors, API) |
-| `results/` | Raw results, tables, statistical tests and figures of all experiments |
+| `test_aig_ifrvfl.py` | Unit tests |
+| `.github/workflows/` | `experiments.yml` (full experiments), `tests.yml` (unit tests on every push) |
+| `run_full_offline.bat`, `prepare_offline.bat` | Offline pipeline (see `RUN_OFFLINE.md`) |
+| `results/` | Raw results, tables, statistical tests and figures |
 
 ## Remarks
 

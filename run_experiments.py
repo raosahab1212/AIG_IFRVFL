@@ -26,6 +26,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
+from sklearn.base import BaseEstimator, ClassifierMixin, clone
 from sklearn.ensemble import AdaBoostClassifier, ExtraTreesClassifier, RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
@@ -96,6 +97,14 @@ CANDIDATE_MODELS = {
     "AIG GIF q=3 (Fermatean)":   ("AIG-IFRVFL (GIF)", {"q_rung": 3.0}, LOO_SPACE),
     "AIG-IFRVFL (LOO)":     ("AIG-IFRVFL (LOO)", {}, LOO_SPACE),
     "AIG LOO - hesitation": ("AIG-IFRVFL (LOO)", {"hesitation": False}, LOO_SPACE),
+    # candidate improvements of the proposed model (an optional 4th entry = size of a random-seed ensemble)
+    "AIG GIF + threshold":  ("AIG-IFRVFL (GIF)", {}, {**LOO_SPACE, "threshold": ["argmax", "auto"]}),
+    "AIG GIF ensemble x5":  ("AIG-IFRVFL (GIF)", {}, LOO_SPACE, 5),
+    "AIG GIF wide grid":    ("AIG-IFRVFL (GIF)", {}, {"lam": [1e-2, 1e-1, 1.0, 10.0, 100.0, 1e3],
+                                                     "hidden_units": [100, 200, 500, 1000], "n_max": [None, 50],
+                                                     "temperature": [0.25, 0.5, 1.0]}),
+    "AIG GIF focused grid": ("AIG-IFRVFL (GIF)", {"n_max": 50, "temperature": 0.25},
+                             {"lam": [1e-2, 1e-1, 1.0, 10.0, 100.0], "hidden_units": [50, 100, 200, 500]}),
 }
 ABLATION_MEANING = {
     "AIG tuned + threshold": "LOO G-mean threshold added to the search",
@@ -111,6 +120,10 @@ ABLATION_MEANING = {
     "AIG GIF + entropy damping": "weights also damped by the Szmidt-Kacprzyk IF entropy (0.5)",
     "AIG GIF - iteration": "single pass of the leave-one-out trust instead of three self-consistent rounds",
     "AIG GIF + refurbishment": "IF label refurbishment: non-membership moved to the other class's target",
+    "AIG GIF + threshold": "exact leave-one-out G-mean threshold added to the search",
+    "AIG GIF ensemble x5": "average of five copies with different random hidden layers",
+    "AIG GIF wide grid": "search space with up to 1000 hidden units and lam up to 1000",
+    "AIG GIF focused grid": "ball settings fixed (n_max 50, temperature 0.25); full lam x hidden-unit grid searched",
     "AIG GIF q=2 (Pythagorean)": "q-rung orthopair triple with q = 2 (Pythagorean) instead of q = 1 (intuitionistic)",
     "AIG GIF q=3 (Fermatean)": "q-rung orthopair triple with q = 3 (Fermatean) instead of q = 1 (intuitionistic)",
     "AIG-IFRVFL (LOO)": "per-sample LOO membership instead of the granular (ball) membership",
@@ -153,11 +166,33 @@ def prefixed(space):
     return {f"clf__{k}": v for k, v in space.items()}
 
 
+class SeedEnsemble(ClassifierMixin, BaseEstimator):
+    """Average of the decision functions of `n` copies of an estimator that differ only in their random seed."""
+    def __init__(self, estimator=None, n=5):
+        self.estimator = estimator
+        self.n = n
+
+    def fit(self, X, y):
+        seed = self.estimator.get_params().get("random_state") or 0
+        self.estimators_ = [clone(self.estimator).set_params(random_state=seed + k).fit(X, y) for k in range(self.n)]
+        self.classes_ = self.estimators_[0].classes_
+        return self
+
+    def decision_function(self, X):
+        return np.mean([e.decision_function(X) for e in self.estimators_], axis=0)
+
+    def predict(self, X):
+        return self.classes_[np.argmax(self.decision_function(X), axis=1)]
+
+
 def build_model(name, seed, all_models):
     """(estimator, search space). Every estimator is wrapped in a training-fold median imputer."""
     if name in all_models:
-        variant, fixed, space = all_models[name]
-        return with_imputer(make_variant(variant, random_state=seed, standardize=False, **fixed)), prefixed(space)
+        variant, fixed, space, *ensemble = all_models[name]
+        est = make_variant(variant, random_state=seed, standardize=False, **fixed)
+        if ensemble and ensemble[0] > 1:
+            est, space = SeedEnsemble(est, ensemble[0]), {f"estimator__{k}": v for k, v in space.items()}
+        return with_imputer(est), prefixed(space)
     if name.endswith(" (balanced)"):
         base = name[: -len(" (balanced)")]
         est, space = build_model(base, seed, all_models)
