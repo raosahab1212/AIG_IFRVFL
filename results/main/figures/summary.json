@@ -1,0 +1,321 @@
+{
+ "family": {
+  "accuracy": {
+   "ranks": {
+    "RVFL": 1.368,
+    "IF-RVFL": 2.75,
+    "GE-IFRVFL-CIL": 3.397,
+    "GB-RVFL": 4.471,
+    "AIG-IFRVFL (tuned)": 4.5,
+    "CW-RVFL": 4.515
+   }
+  },
+  "auc": {
+   "ranks": {
+    "CW-RVFL": 1.941,
+    "AIG-IFRVFL (tuned)": 1.971,
+    "GE-IFRVFL-CIL": 2.897,
+    "IF-RVFL": 4.691,
+    "RVFL": 4.735,
+    "GB-RVFL": 4.765
+   }
+  },
+  "f_measure": {
+   "ranks": {
+    "GE-IFRVFL-CIL": 2.382,
+    "CW-RVFL": 2.676,
+    "AIG-IFRVFL (tuned)": 3.0,
+    "IF-RVFL": 4.162,
+    "RVFL": 4.338,
+    "GB-RVFL": 4.441
+   }
+  },
+  "gmean1": {
+   "ranks": {
+    "AIG-IFRVFL (tuned)": 1.882,
+    "CW-RVFL": 1.912,
+    "GE-IFRVFL-CIL": 2.853,
+    "GB-RVFL": 4.618,
+    "IF-RVFL": 4.691,
+    "RVFL": 5.044
+   }
+  },
+  "gmean2": {
+   "ranks": {
+    "CW-RVFL": 2.353,
+    "GE-IFRVFL-CIL": 2.544,
+    "AIG-IFRVFL (tuned)": 2.588,
+    "IF-RVFL": 4.324,
+    "RVFL": 4.368,
+    "GB-RVFL": 4.824
+   }
+  }
+ },
+ "ml": {
+  "accuracy": {
+   "ranks": {
+    "Extra Trees": 3.382,
+    "RF": 3.618,
+    "CatBoost": 3.765,
+    "LightGBM": 5.074,
+    "LR": 5.132,
+    "AdaBoost": 5.162,
+    "SVM-RBF": 5.338,
+    "XGBoost": 5.5,
+    "AIG-IFRVFL (tuned)": 8.029
+   }
+  },
+  "auc": {
+   "ranks": {
+    "AIG-IFRVFL (tuned)": 1.882,
+    "SVM-RBF": 3.868,
+    "CatBoost": 4.382,
+    "LightGBM": 4.897,
+    "AdaBoost": 5.265,
+    "Extra Trees": 5.809,
+    "RF": 5.971,
+    "XGBoost": 5.985,
+    "LR": 6.941
+   }
+  },
+  "f_measure": {
+   "ranks": {
+    "SVM-RBF": 3.721,
+    "CatBoost": 4.015,
+    "LightGBM": 4.309,
+    "AIG-IFRVFL (tuned)": 4.618,
+    "AdaBoost": 5.25,
+    "Extra Trees": 5.368,
+    "XGBoost": 5.456,
+    "RF": 5.5,
+    "LR": 6.765
+   }
+  },
+  "gmean1": {
+   "ranks": {
+    "AIG-IFRVFL (tuned)": 1.882,
+    "SVM-RBF": 3.956,
+    "CatBoost": 4.412,
+    "LightGBM": 4.603,
+    "AdaBoost": 5.309,
+    "XGBoost": 5.691,
+    "Extra Trees": 6.015,
+    "RF": 6.147,
+    "LR": 6.985
+   }
+  },
+  "gmean2": {
+   "ranks": {
+    "AIG-IFRVFL (tuned)": 3.706,
+    "SVM-RBF": 4.191,
+    "CatBoost": 4.221,
+    "LightGBM": 4.574,
+    "AdaBoost": 5.368,
+    "RF": 5.382,
+    "Extra Trees": 5.426,
+    "XGBoost": 5.5,
+    "LR": 6.632
+   }
+  }
+ },
+ "ablation": [
+  {
+   "ablation": "AIG tuned - samples",
+   "component": "Train on samples",
+   "metric": "auc",
+   "effect": 0.05867,
+   "mean": 0.75835,
+   "full": 0.81701,
+   "p_holm": 0.0,
+   "wins": 32,
+   "losses": 2
+  },
+  {
+   "ablation": "AIG tuned - IF",
+   "component": "IF weighting (beta and gamma)",
+   "metric": "auc",
+   "effect": -0.00472,
+   "mean": 0.82173,
+   "full": 0.81701,
+   "p_holm": 1.0,
+   "wins": 16,
+   "losses": 16
+  },
+  {
+   "ablation": "AIG tuned - reliability",
+   "component": "IF reliability Q (beta)",
+   "metric": "auc",
+   "effect": -0.0019,
+   "mean": 0.81892,
+   "full": 0.81701,
+   "p_holm": 1.0,
+   "wins": 16,
+   "losses": 16
+  },
+  {
+   "ablation": "AIG tuned - consistency",
+   "component": "Label consistency (gamma)",
+   "metric": "auc",
+   "effect": -0.002,
+   "mean": 0.81901,
+   "full": 0.81701,
+   "p_holm": 1.0,
+   "wins": 18,
+   "losses": 14
+  },
+  {
+   "ablation": "AIG tuned - bias",
+   "component": "Output bias",
+   "metric": "auc",
+   "effect": -0.0,
+   "mean": 0.81702,
+   "full": 0.81701,
+   "p_holm": 1.0,
+   "wins": 0,
+   "losses": 1
+  },
+  {
+   "ablation": "AIG tuned + threshold",
+   "component": "LOO G-mean threshold",
+   "metric": "auc",
+   "effect": 0.00695,
+   "mean": 0.82397,
+   "full": 0.81701,
+   "p_holm": 1.0,
+   "wins": 19,
+   "losses": 14
+  },
+  {
+   "ablation": "AIG tuned - samples",
+   "component": "Train on samples",
+   "metric": "gmean1",
+   "effect": 0.05932,
+   "mean": 0.7276,
+   "full": 0.78692,
+   "p_holm": 1e-05,
+   "wins": 30,
+   "losses": 4
+  },
+  {
+   "ablation": "AIG tuned - IF",
+   "component": "IF weighting (beta and gamma)",
+   "metric": "gmean1",
+   "effect": -0.0065,
+   "mean": 0.79342,
+   "full": 0.78692,
+   "p_holm": 1.0,
+   "wins": 16,
+   "losses": 16
+  },
+  {
+   "ablation": "AIG tuned - reliability",
+   "component": "IF reliability Q (beta)",
+   "metric": "gmean1",
+   "effect": -0.00297,
+   "mean": 0.78989,
+   "full": 0.78692,
+   "p_holm": 1.0,
+   "wins": 16,
+   "losses": 17
+  },
+  {
+   "ablation": "AIG tuned - consistency",
+   "component": "Label consistency (gamma)",
+   "metric": "gmean1",
+   "effect": -0.0003,
+   "mean": 0.78722,
+   "full": 0.78692,
+   "p_holm": 1.0,
+   "wins": 17,
+   "losses": 15
+  },
+  {
+   "ablation": "AIG tuned - bias",
+   "component": "Output bias",
+   "metric": "gmean1",
+   "effect": -0.0,
+   "mean": 0.78692,
+   "full": 0.78692,
+   "p_holm": 1.0,
+   "wins": 0,
+   "losses": 1
+  },
+  {
+   "ablation": "AIG tuned + threshold",
+   "component": "LOO G-mean threshold",
+   "metric": "gmean1",
+   "effect": 0.00847,
+   "mean": 0.79539,
+   "full": 0.78692,
+   "p_holm": 1.0,
+   "wins": 20,
+   "losses": 13
+  },
+  {
+   "ablation": "AIG tuned - samples",
+   "component": "Train on samples",
+   "metric": "accuracy",
+   "effect": 0.15473,
+   "mean": 0.69594,
+   "full": 0.85068,
+   "p_holm": 0.0,
+   "wins": 34,
+   "losses": 0
+  },
+  {
+   "ablation": "AIG tuned - IF",
+   "component": "IF weighting (beta and gamma)",
+   "metric": "accuracy",
+   "effect": -0.0037,
+   "mean": 0.85438,
+   "full": 0.85068,
+   "p_holm": 0.21345,
+   "wins": 11,
+   "losses": 21
+  },
+  {
+   "ablation": "AIG tuned - reliability",
+   "component": "IF reliability Q (beta)",
+   "metric": "accuracy",
+   "effect": -0.00019,
+   "mean": 0.85087,
+   "full": 0.85068,
+   "p_holm": 1.0,
+   "wins": 15,
+   "losses": 16
+  },
+  {
+   "ablation": "AIG tuned - consistency",
+   "component": "Label consistency (gamma)",
+   "metric": "accuracy",
+   "effect": -0.00486,
+   "mean": 0.85554,
+   "full": 0.85068,
+   "p_holm": 0.11485,
+   "wins": 10,
+   "losses": 22
+  },
+  {
+   "ablation": "AIG tuned - bias",
+   "component": "Output bias",
+   "metric": "accuracy",
+   "effect": -1e-05,
+   "mean": 0.85069,
+   "full": 0.85068,
+   "p_holm": 1.0,
+   "wins": 0,
+   "losses": 1
+  },
+  {
+   "ablation": "AIG tuned + threshold",
+   "component": "LOO G-mean threshold",
+   "metric": "accuracy",
+   "effect": -0.00311,
+   "mean": 0.84756,
+   "full": 0.85068,
+   "p_holm": 1.0,
+   "wins": 19,
+   "losses": 14
+  }
+ ]
+}
