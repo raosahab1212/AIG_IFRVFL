@@ -76,6 +76,7 @@ jobs:
           path: data
       - run: python run_experiments.py --mode "${{ inputs.mode }}" --balanced --candidate --only "${{ matrix.dataset }}" --data data --out out
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: main-${{ matrix.dataset }}
           path: out/main_results.csv
@@ -104,6 +105,7 @@ jobs:
           path: data
       - run: python run_noise.py --mode "${{ inputs.mode }}" --models "$NOISE_MODELS" --noise 0,0.05,0.1,0.2 --schemes random,minority --only "${{ matrix.dataset }}" --data data --out out
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: noise-${{ matrix.dataset }}
           path: out/main_results.csv
@@ -128,6 +130,7 @@ jobs:
       - run: python run_application.py --mode "${{ needs.setup.outputs.appmode }}" --candidate --balanced --data data --out results/application_proposed
       - run: python run_sensitivity.py --mode "${{ needs.setup.outputs.appmode }}" --variant "AIG-IFRVFL (GIF)" --data data --out results/sensitivity_proposed
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: application-sensitivity
           path: results

@@ -306,7 +306,7 @@ def report(res, models, out, n_datasets):
                        out / f"cd_diagram_{metric}.png", REFERENCE)
     lines += ["## Mean over datasets\n", means.round(4).to_markdown(), "\n## Average ranks (lower = better)\n",
               R.round(2).to_markdown(), "\n## Friedman / Iman-Davenport / Nemenyi\n", stats_df.round(4).to_markdown()]
-    if REFERENCE in models:
+    if REFERENCE in models and (out / "wilcoxon_auc.csv").exists():   # tests need >= 2 datasets (not in one-dataset jobs)
         for metric in ["auc", "gmean1"]:
             w = pd.read_csv(out / f"wilcoxon_{metric}.csv")
             w.insert(1, "removed / differs by", w.competitor.map(ABLATION_MEANING).fillna(""))
