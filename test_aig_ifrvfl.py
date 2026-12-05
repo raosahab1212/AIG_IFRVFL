@@ -255,6 +255,52 @@ def test_competitors_fit_and_scores():
         assert (m.predict(X) == y).mean() > 0.8
 
 
+def test_cs_loo_selection_is_exact_leave_one_out():
+    """CS-LOO-RVFL: the LOO G-mean used for selection equals the G-mean of brute-force refits without each sample,
+    and the selected (lam, alpha) maximises it over the grid."""
+    from aig_ifrvfl import LOO_LAMBDAS
+    X, y = data(n=120, ir=5.0, seed=4)
+    m = make_variant("CS-LOO-RVFL", threshold="argmax", hidden_units=30, random_state=2).fit(X, y)
+    assert m.lam_ in LOO_LAMBDAS and m.alpha_ in (0.5, 1.0, 2.0)
+    best = max(sc for _, _, sc in m.loo_path_)
+    assert np.isclose(next(sc for a, l, sc in m.loo_path_ if a == m.alpha_ and l == m.lam_), best)
+    yi = np.unique(y, return_inverse=True)[1]
+    pred = np.empty(len(y), dtype=int)
+    for i in range(len(y)):
+        w = m.w_.copy(); w[i] = 0.0                         # removing sample i with the other weights fixed
+        B, _ = m._solve(m.H_, w, m.T_, m.lam_)
+        pred[i] = np.argmax(m.H_[i] @ B)
+    rec = [(pred[yi == c] == c).mean() for c in range(2)]
+    _, cf = m._solve(m.H_, m.w_, m.T_, m.lam_)
+    assert np.isclose(m._loo_criterion(yi, cf), np.sqrt(rec[0] * rec[1]), atol=1e-12)
+
+
+def test_cs_loo_rvfl_and_ablation_specs():
+    """The proposed ensemble and every ablation entry build a pipeline whose search space matches its parameters."""
+    from aig_ifrvfl import SeedEnsemble, make_cs_loo_rvfl
+    from run_experiments import PROPOSED, PROPOSED_MODELS, build_model
+    X, y = data(n=200)
+    ens = make_cs_loo_rvfl(n_ensemble=3, hidden_units=40, random_state=5).fit(X, y)
+    assert isinstance(ens, SeedEnsemble) and len(ens.estimators_) == 3
+    assert (ens.predict(X) == y).mean() > 0.7
+    for name in PROPOSED_MODELS:
+        est, space = build_model(name, 0, PROPOSED_MODELS)
+        valid = est.get_params(deep=True)
+        assert all(k in valid for k in space), (name, [k for k in space if k not in valid])
+    est, space = build_model(PROPOSED, 0, PROPOSED_MODELS)
+    est.set_params(**{k: v[0] for k, v in space.items()}).fit(X, y)
+    assert len(est[-1].estimators_) == 5
+
+
+def test_safe_rusboost_falls_back():
+    from run_experiments import build_model
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(120, 4)); y = np.r_[np.zeros(114, int), np.ones(6, int)]
+    est, _ = build_model("RUSBoost", 0, {})
+    est.set_params(clf__estimator__max_depth=1, clf__n_estimators=20).fit(X, y)
+    assert set(est.predict(X)) <= {0, 1}
+
+
 if __name__ == "__main__":
     import sys
     fails = 0

@@ -1,20 +1,22 @@
-# Full experiments of AIG-IFRVFL (GIF), split into one job per dataset and study.
-# Start it by hand: Actions tab -> "experiments" -> "Run workflow" (mode cv10 = full run, quick = smoke test).
-# "models" empty runs everything; a comma-separated list runs only those models in the main study (no noise,
-# application or sensitivity), e.g. to compare candidate improvements with the proposed model.
-# The merged results are the "results" artifact of the run.
+# Experiments of CS-LOO-RVFL, split into one job per (dataset, repeat) for the main study, one per
+# (dataset, noise level) for the label-noise study and one per dataset for the LOO study.
+# Start it by hand: Actions tab -> "experiments" -> "Run workflow".
+#   mode   cv10x5 = 5 x 10-fold CV (paper), cv10 = 10-fold CV, quick = smoke test on 4 datasets
+#   models empty = every study with the paper's model lists; a comma-separated list runs only those models in
+#          the main study (no noise, application or LOO study)
+# The merged results and PAPER_RESULTS.md are the "results" artifact of the run.
 name: experiments
 
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "cv10 = 10-fold CV, cv10x5 = 5 x 10-fold CV, quick = smoke test on 4 datasets"
+        description: "cv10x5 = 5 x 10-fold CV (paper), cv10 = 10-fold CV, quick = smoke test on 4 datasets"
         type: choice
-        options: [cv10, cv10x5, quick]
-        default: cv10
+        options: [cv10x5, cv10, quick]
+        default: cv10x5
       models:
-        description: "empty = all experiments; 'pilot' = method-selection pilot; or comma-separated model names (main study only)"
+        description: "empty = all studies; or comma-separated model names (main study only)"
         type: string
         default: ""
       datasets:
@@ -28,14 +30,19 @@ permissions:
 
 env:
   PYTHONUNBUFFERED: "1"
-  MODELS: ${{ inputs.models == 'pilot' && 'AIG-IFRVFL (GIF),AIG GIF ensemble x5,AIG GIF + threshold,AIG GIF ensemble x5 + threshold,AIG GIF LOO-select,AIG GIF LOO-select ensemble x5,AIG GIF - LOO trust,CW-RVFL + bias,CW-RVFL + threshold,CW-RVFL ensemble x5,CW-RVFL ensemble x5 + threshold,CW-RVFL LOO-select,CW-RVFL LOO-select ensemble x5,GE-IFRVFL-CIL,GB-RVFL,LightGBM (balanced),CatBoost (balanced),Balanced RF,EasyEnsemble,RUSBoost,SMOTE-SVM,SMOTE-LightGBM' || inputs.models }}
-  NOISE_MODELS: "AIG-IFRVFL (GIF),AIG GIF LOO-select,CW-RVFL + threshold,CW-RVFL LOO-select,LightGBM (balanced),Balanced RF,EasyEnsemble,SMOTE-SVM,AIG GIF - iteration,AIG GIF + refurbishment,AIG GIF q=2 (Pythagorean),AIG GIF q=3 (Fermatean),AIG GIF - hesitation,AIG GIF - LOO trust,AIG GIF + entropy damping,AIG-IFRVFL (tuned),RVFL,CW-RVFL,GB-RVFL,IF-RVFL,GE-IFRVFL-CIL"
+  # proposed model, its ablations, the earlier granular-ball model, the RVFL family (incl. GB-RVFL 2025 and
+  # GE-IFRVFL-CIL 2024), class-balanced ML baselines, under-sampling ensembles and SMOTE references
+  MAIN_MODELS: "CS-LOO-RVFL,CS-LOO - ensemble,CS-LOO - LOO selection,CS-LOO - threshold,CS-LOO - cost selection,CS-LOO - class cost,CS-LOO + granular IF,AIG-IFRVFL (GIF),RVFL,CW-RVFL,GB-RVFL,IF-RVFL,GE-IFRVFL-CIL,LR (balanced),SVM-RBF (balanced),RF (balanced),Extra Trees (balanced),AdaBoost (balanced),XGBoost (balanced),LightGBM (balanced),CatBoost (balanced),Balanced RF,EasyEnsemble,RUSBoost,SMOTE-SVM,SMOTE-LightGBM"
+  NOISE_MODELS: "CS-LOO-RVFL,CS-LOO - ensemble,CS-LOO - LOO selection,CS-LOO + granular IF,AIG-IFRVFL (GIF),RVFL,CW-RVFL,GB-RVFL,IF-RVFL,GE-IFRVFL-CIL,LightGBM (balanced),Balanced RF,EasyEnsemble,RUSBoost,SMOTE-SVM"
+  MODELS: ${{ inputs.models }}
 
 jobs:
   setup:
     runs-on: ubuntu-latest
     outputs:
       datasets: ${{ steps.list.outputs.datasets }}
+      repeats: ${{ steps.list.outputs.repeats }}
+      noisemode: ${{ steps.list.outputs.noisemode }}
       appmode: ${{ steps.list.outputs.appmode }}
     steps:
       - uses: actions/checkout@v4
@@ -55,9 +62,11 @@ jobs:
           import json, os
           from experiment_utils import load_keel_dir
           names = list(load_keel_dir("data"))
-          quick = os.environ["MODE"] == "quick"
-          print("datasets=" + json.dumps(names[:4] if quick else names))
-          print("appmode=" + ("quick" if quick else "full"))
+          mode = os.environ["MODE"]
+          print("datasets=" + json.dumps(names[:4] if mode == "quick" else names))
+          print("repeats=" + json.dumps(list(range(5)) if mode == "cv10x5" else [0]))
+          print("noisemode=" + ("quick" if mode == "quick" else "cv10"))
+          print("appmode=" + ("quick" if mode == "quick" else "full"))
           EOF
         env:
           MODE: ${{ inputs.mode }}
@@ -70,12 +79,13 @@ jobs:
   main:
     needs: setup
     runs-on: ubuntu-latest
-    timeout-minutes: 345
+    timeout-minutes: 350
     strategy:
       fail-fast: false
       max-parallel: 20
       matrix:
         dataset: ${{ fromJSON(needs.setup.outputs.datasets) }}
+        repeat: ${{ fromJSON(needs.setup.outputs.repeats) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -88,16 +98,11 @@ jobs:
         with:
           name: data
           path: data
-      - run: |
-          if [ -n "$MODELS" ]; then
-            python run_experiments.py --mode "${{ inputs.mode }}" --models "$MODELS" --only "${{ matrix.dataset }}" --data data --out out
-          else
-            python run_experiments.py --mode "${{ inputs.mode }}" --balanced --candidate --imbalance --only "${{ matrix.dataset }}" --data data --out out
-          fi
+      - run: python run_experiments.py --mode "${{ inputs.mode }}" --models "${MODELS:-$MAIN_MODELS}" --repeat ${{ matrix.repeat }} --only "${{ matrix.dataset }}" --data data --out out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: main-${{ matrix.dataset }}
+          name: main-${{ matrix.dataset }}-r${{ matrix.repeat }}
           path: out/main_results.csv
           retention-days: 30
 
@@ -105,7 +110,39 @@ jobs:
     needs: setup
     if: inputs.models == ''
     runs-on: ubuntu-latest
-    timeout-minutes: 345
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        dataset: ${{ fromJSON(needs.setup.outputs.datasets) }}
+        level: ["0.05", "0.1", "0.2"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - run: pip install -r requirements-lock.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: data
+          path: data
+      # random and minority-only flips at one noise level per job; the clean condition runs once, in the 5% job
+      - run: python run_noise.py --mode "${{ needs.setup.outputs.noisemode }}" --models "$NOISE_MODELS" --noise "${{ matrix.level == '0.05' && '0,0.05' || matrix.level }}" --schemes random,minority --only "${{ matrix.dataset }}" --data data --out out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: noise-${{ matrix.dataset }}-${{ matrix.level }}
+          path: out/main_results.csv
+          retention-days: 30
+
+  loo-study:
+    needs: setup
+    if: inputs.models == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
     strategy:
       fail-fast: false
       max-parallel: 20
@@ -123,19 +160,19 @@ jobs:
         with:
           name: data
           path: data
-      - run: python run_noise.py --mode "${{ inputs.mode }}" --models "$NOISE_MODELS" --noise 0,0.05,0.1,0.2 --schemes random,minority --only "${{ matrix.dataset }}" --data data --out out
+      - run: python run_loo_study.py --mode "${{ needs.setup.outputs.appmode }}" --only "${{ matrix.dataset }}" --data data --out out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: noise-${{ matrix.dataset }}
-          path: out/main_results.csv
+          name: loo-${{ matrix.dataset }}
+          path: out/loo_study.csv
           retention-days: 30
 
-  application-and-sensitivity:
+  application:
     needs: setup
     if: inputs.models == ''
     runs-on: ubuntu-latest
-    timeout-minutes: 345
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -149,16 +186,15 @@ jobs:
           name: data
           path: data
       - run: python run_application.py --mode "${{ needs.setup.outputs.appmode }}" --candidate --balanced --data data --out results/application_proposed
-      - run: python run_sensitivity.py --mode "${{ needs.setup.outputs.appmode }}" --variant "AIG-IFRVFL (GIF)" --data data --out results/sensitivity_proposed
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: application-sensitivity
+          name: application
           path: results
           retention-days: 30
 
   merge:
-    needs: [setup, main, noise, application-and-sensitivity]
+    needs: [setup, main, noise, loo-study, application]
     if: always() && needs.setup.result == 'success'
     runs-on: ubuntu-latest
     steps:
@@ -186,18 +222,27 @@ jobs:
         if: inputs.models == ''
         continue-on-error: true
         with:
-          name: application-sensitivity
+          path: art
+          pattern: loo-*
+      - uses: actions/download-artifact@v4
+        if: inputs.models == ''
+        continue-on-error: true
+        with:
+          name: application
           path: results
       - run: python merge_results.py art results
-      - run: |
-          if [ -n "$MODELS" ]; then
-            python run_experiments.py --mode "${{ inputs.mode }}" --report-only --models "$MODELS" --data data --out results/all_main
-          else
-            python run_experiments.py --mode "${{ inputs.mode }}" --report-only --balanced --candidate --imbalance --data data --out results/all_main
-          fi
+      - name: LOO study report
+        if: inputs.models == ''
+        continue-on-error: true
+        run: |
+          mkdir -p results/loo_study
+          python -c "import glob, pandas as pd; pd.concat([pd.read_csv(f) for f in sorted(glob.glob('art/loo-*/loo_study.csv'))]).to_csv('results/loo_study/loo_study.csv', index=False)"
+          python run_loo_study.py --report-only --out results/loo_study
+      - run: python run_experiments.py --mode "${{ inputs.mode }}" --report-only --models "${MODELS:-$MAIN_MODELS}" --data data --out results/all_main
       - if: inputs.models == ''
-        run: python run_noise.py --mode "${{ inputs.mode }}" --report-only --models "$NOISE_MODELS" --noise 0,0.05,0.1,0.2 --schemes random,minority --data data --out results/all_noise
-      - run: python compare_proposed.py results
+        continue-on-error: true
+        run: python run_noise.py --mode "${{ needs.setup.outputs.noisemode }}" --report-only --models "$NOISE_MODELS" --noise 0,0.05,0.1,0.2 --schemes random,minority --data data --out results/all_noise
+      - run: python analyze_results.py results
       - uses: actions/upload-artifact@v4
         with:
           name: results

@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from run_experiments import CANDIDATE_MODELS
+from run_experiments import PROPOSED_MODELS
 
 
 def gather(art, prefix):
@@ -38,7 +38,7 @@ def write(df, folder):
 
 def main(art, out="results"):
     art, out = Path(art), Path(out)
-    proposed = set(CANDIDATE_MODELS)
+    proposed = set(PROPOSED_MODELS)
     main_df = gather(art, "main")
     if main_df is not None:
         write(main_df, out / "all_main")

@@ -33,7 +33,8 @@ from joblib import Parallel, delayed
 from sklearn.model_selection import RepeatedStratifiedKFold
 
 from experiment_utils import METRIC_LABEL, dataset_means, describe, load_keel_dir, wilcoxon_vs
-from run_experiments import (ABLATION_MEANING, ABLATION_MODELS, CANDIDATE_MODELS, CONTROL_MODELS, MODES, REFERENCE, RVFL_MODELS,
+from run_experiments import (ABLATION_MEANING, ABLATION_MODELS, CANDIDATE_MODELS, CONTROL_MODELS, MODES,
+                             PROPOSED_MODELS, REFERENCE, RVFL_MODELS,
                              tune_and_evaluate)
 
 MODELS = [REFERENCE, "AIG tuned - IF", "AIG tuned - consistency", "AIG tuned - reliability",
@@ -227,6 +228,7 @@ def main():
     ap.add_argument("--out", default=None)
     ap.add_argument("--models", default=None, help="comma-separated subset")
     ap.add_argument("--candidate", action="store_true", help="add the LOO-IF model and its ablation")
+    ap.add_argument("--repeat", type=int, default=None, help="run only this repeat of the outer CV (one CI job)")
     ap.add_argument("--only", default=None, help="comma-separated dataset names (run a subset, e.g. one CI job)")
     ap.add_argument("--report-only", action="store_true", help="skip training; only rebuild the report from main_results.csv")
     ap.add_argument("--jobs", type=int, default=-1)
@@ -236,7 +238,7 @@ def main():
     n_splits, n_repeats, inner_splits, n_iter, max_ds = MODES[a.mode]
     out = Path(a.out or ("results/noise" if a.mode == "cv10" else f"results/noise_{a.mode}"))
     out.mkdir(parents=True, exist_ok=True)
-    all_models = {**RVFL_MODELS, **ABLATION_MODELS, **CANDIDATE_MODELS, **CONTROL_MODELS}
+    all_models = {**RVFL_MODELS, **ABLATION_MODELS, **CANDIDATE_MODELS, **CONTROL_MODELS, **PROPOSED_MODELS}
     models = [m for m in a.models.split(",") if m] if a.models else MODELS + (list(CANDIDATE_MODELS) if a.candidate else [])
     conds = conditions([float(r) for r in a.noise.split(",")], [s for s in a.schemes.split(",") if s])
 
@@ -259,7 +261,7 @@ def main():
     t_all = time.perf_counter()
     for ds, (X, y) in ({} if a.report_only else datasets).items():
         tasks = [(ds, X, y, *divmod(k, n_splits), tr, te, s, r, m, a.seed, n_iter, inner_splits, all_models)
-                 for k, (tr, te) in enumerate(outer.split(X, y)) for s, r in conds for m in models
+                 for k, (tr, te) in enumerate(outer.split(X, y)) if a.repeat is None or k // n_splits == a.repeat for s, r in conds for m in models
                  if (ds, *divmod(k, n_splits), s, r, m) not in done_keys]
         if not tasks:
             continue
