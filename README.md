@@ -21,6 +21,8 @@ If you use this code, please cite the paper (the citation will be updated after 
    This replaces noisy k-fold tuning, which is unreliable when the minority class has only a few samples.
 3. **Seed ensemble.** Five such self-tuned networks with different random hidden layers are averaged.
 
+The mathematical results (exact weighted LOO, the eigen-path for the whole lam path, the population target of the class cost, exact threshold, and why LOO selection beats k-fold selection with few minority samples) are stated and proved in [`THEORY.md`](THEORY.md).
+
 Only the hidden-layer width is left to the outer protocol.  `make_cs_loo_rvfl()` builds the model;
 `test_aig_ifrvfl.py` checks that the closed-form LOO outputs equal brute-force refits.
 
