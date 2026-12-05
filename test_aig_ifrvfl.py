@@ -275,6 +275,31 @@ def test_cs_loo_selection_is_exact_leave_one_out():
     assert np.isclose(m._loo_criterion(yi, cf), np.sqrt(rec[0] * rec[1]), atol=1e-12)
 
 
+def test_eigen_path_equals_cholesky_loo():
+    """Proposition 2: the LOO outputs of the whole lam path from one eigendecomposition equal the per-lam
+    Cholesky LOO outputs, and the CS-LOO selection made with the path equals the per-lam selection."""
+    from aig_ifrvfl import LOO_LAMBDAS
+    X, y = data(n=300, ir=6.0, seed=7)
+    m = make_variant("CS-LOO-RVFL", hidden_units=60, random_state=3).fit(X, y)
+    chosen = (m.alpha_, m.lam_)
+    lams = (1e-3,) + tuple(LOO_LAMBDAS) + (1e3,)
+    for lam, F_path in m.loo_path(m.H_, m.w_, m.T_, lams):
+        B, cf = m._solve(m.H_, m.w_, m.T_, lam)
+        m.Beta_, m.lam_ = B, lam
+        assert np.allclose(F_path, m._loo_outputs(m.H_, m.w_, m.T_, cf), atol=1e-7), lam
+    yi = np.unique(y, return_inverse=True)[1]
+    best = None
+    for a in (0.5, 1.0, 2.0):
+        for lam in LOO_LAMBDAS:
+            r = make_variant("CS-LOO-RVFL", hidden_units=60, random_state=3, loo_select=None, alpha_grid=None,
+                             alpha=a, lam=lam).fit(X, y)
+            _, cf = r._solve(r.H_, r.w_, r.T_, lam)
+            sc = r._loo_criterion(yi, cf)
+            if best is None or sc > best[0] + 1e-12:
+                best = (sc, a, lam)
+    assert chosen == (best[1], best[2]), (chosen, best)
+
+
 def test_cs_loo_rvfl_and_ablation_specs():
     """The proposed ensemble and every ablation entry build a pipeline whose search space matches its parameters."""
     from aig_ifrvfl import SeedEnsemble, make_cs_loo_rvfl
