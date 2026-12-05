@@ -36,7 +36,7 @@ $h_i^\top B_{(-i)} = \big(h_i^\top A^{-1}c - \lambda w_i h_i^\top A^{-1}h_i\, t_
 refits. The weights are held fixed, which is the standard convention; the class-cost weights depend on the class
 sizes, which change by one sample, a negligible $O(1/N_c)$ effect.
 
-## Proposition 2 (exact LOO along the whole regularisation path from one eigendecomposition). *New in this form for RVFL selection.*
+## Proposition 2 (exact LOO along the whole regularisation path from one eigendecomposition). *Known for the unweighted regularised ELM (SVD-based fast LOO, e.g. the efficient LOO-CV regularised ELM, Neurocomputing 2016); extended here to class-weighted RVFL with direct links and intercept, and to a joint (λ, α) grid.*
 
 Let $G = V\operatorname{diag}(s)V^\top$ with $s_k \ge 0$, put $U = HV$ and $d_k(\lambda) = \lambda/(1+\lambda s_k)$.
 Then, for every $\lambda > 0$,
@@ -130,8 +130,10 @@ selection, not significantly worse than 10-fold selection, and at least 5 times 
    closed-form LOO outputs, with the G-mean-optimal decision offset computed exactly from the same outputs
    (Propositions 1 and 4). It selects the ridge constant, the class-cost exponent and the threshold jointly
    inside the model, without resampling either class.
-2. **The eigen-path (Proposition 2).** All λ for a given cost come from one eigendecomposition, so selecting over
-   the whole λ × α grid costs about as much as three ridge fits.
+2. **The class-weighted eigen-path (Proposition 2).** All λ for a given cost come from one eigendecomposition of
+   $H^\top W H$, so selecting over the whole λ × α grid costs about as much as three ridge fits. The unweighted
+   version is known for regularised ELMs; the extension is straightforward, so this is a supporting result rather
+   than a headline contribution.
 3. **A justification for selecting the cost and the threshold (Propositions 3 and 5).** It explains why LOO
    selection should beat k-fold selection when the minority class is small, which is the regime where imbalanced
    benchmarks are hard.
@@ -141,13 +143,22 @@ selection, not significantly worse than 10-fold selection, and at least 5 times 
 **Prior work the paper must cite and position against:**
 - PRESS / closed-form LOO: Allen (1974); Golub, Heath & Wahba (1979); Cawley & Talbot (2003, 2004) for
   (weighted) LS-SVMs.
-- PRESS-based ELM selection: OP-ELM (Miche et al., IEEE TNN 2010) and TROP-ELM (Miche et al., 2011).
+- PRESS-based ELM selection: OP-ELM (Miche et al., IEEE TNN 2010), TROP-ELM (Miche et al., 2011), the efficient
+  LOO-CV-based regularised ELM and AR-ELM-LOO (Neurocomputing 2016).
+- G-mean-driven tuning of weighted ELMs: GA-based weighted ELM (costs searched with G-mean as fitness),
+  WOS-ELM, self-adaptive weighted ELM, variance-constrained weighted ELM (Neurocomputing 2020), G-mean-based ELM
+  (Digital Signal Processing 2019). These search costs by metaheuristics or hold-out/CV. The difference here is
+  the *exact* closed-form LOO estimate of the pooled G-mean, jointly with the threshold.
 - Class-weighted ELM: Weighted ELM (Zong, Huang & Chen, Neurocomputing 2013).
 - RVFL: Pao et al. (1994).
 - Imbalanced RVFL: GE-IFRVFL-CIL (Ganaie et al., IEEE TNNLS 2024) and GB-RVFL (Sajid et al., Pattern Recognition 2025).
 - Cost-sensitive learning: Elkan (2001).
 
-The novelty is in items 1–4 *together*, plus the rigorous benchmark. LOO selection of a ridge constant on its
+**Honest assessment.** Each ingredient has precedents: closed-form LOO for ridge networks, class-weighted ELMs
+and RVFLs, G-mean-driven cost tuning, threshold moving and seed ensembles. A literature search on 2026-12-05
+(web search; no paper was read in full) found no work that combines them in this way. The contribution is a
+principled combination with supporting theory (Propositions 3 and 5) and a large, fair benchmark. That is a
+solid applied/methods paper, not a new learning paradigm. The novelty is in items 1–4 *together*, plus the rigorous benchmark. LOO selection of a ridge constant on its
 own is not new. Before submission, run a literature search on "leave-one-out" + "imbalanced" + "extreme
 learning machine / RVFL", "PRESS G-mean" and "weighted ELM LOO" to confirm that no paper already uses a pooled
 LOO G-mean with joint cost and threshold selection.
