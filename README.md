@@ -50,15 +50,19 @@ hidden nodes, `n_max` and the temperature are tuned inside the training folds (s
 
 ## Reproducing the experiments
 
-**On GitHub Actions (recommended, about one hour).** Actions tab -> `experiments` -> Run workflow. `mode = quick`
-is a smoke test on 4 datasets; `mode = cv10` runs every experiment, one job per dataset and study, and the merged
-results are the run's `results` artifact. Entering model names in `models` runs only those models in the main study.
+**On GitHub Actions (recommended).** Actions tab -> `experiments` -> Run workflow. `mode = quick` is a smoke test on
+4 datasets; `mode = cv10` (10-fold CV) or `mode = cv10x5` (5 x 10-fold CV) runs every experiment, one job per dataset
+and study, and the merged results are the run's `results` artifact. `datasets = all` uses the 34 core KEEL datasets
+plus 15 larger / harder ones (`core` = the 34 only). `models = pilot` runs the method-selection pilot (candidate
+variants of the proposed model, matched CW-RVFL controls and the main competitors); other model names run only
+those models in the main study.
 
 **On one machine.**
 
 ```
 pip install -r requirements-lock.txt     # exact versions used for the results
 python download_keel.py                  # 34 KEEL datasets and the heart-failure data -> data/
+python download_extra.py                 # 15 larger / harder KEEL and UCI imbalanced datasets -> data/
 python test_aig_ifrvfl.py                # unit tests
 python run_experiments.py --balanced --candidate   # main comparison -> results/main/
 python run_noise.py --candidate --schemes random,minority   # label-noise study -> results/noise/
@@ -78,7 +82,13 @@ minority class as the positive class; the threshold-free minority ROC-AUC and PR
 
 Compared models: RVFL, class-weighted RVFL, GB-RVFL, IF-RVFL, GE-IFRVFL-CIL and the earlier AIG-IFRVFL (RVFL
 family); logistic regression, RBF SVM, random forest, extra trees, AdaBoost, XGBoost, LightGBM and CatBoost, each
-without and with class-balanced weights.
+without and with class-balanced weights; imbalance-specific learners (`--imbalance`): Balanced RF, EasyEnsemble and
+RUSBoost (under-sampling ensembles) and SMOTE-SVM / SMOTE-LightGBM (over-sampling reference; the proposed model
+itself never over-samples). Matched controls give the class-weighted RVFL the same intercept, leave-one-out
+threshold, seed ensemble and leave-one-out model selection as the proposed model.
+
+Note on metrics: the column `auc` is the single-threshold AUC (1 + TPR - FPR) / 2, which equals the balanced accuracy
+of the decision; reports label it **BAcc**. The threshold-free ranking metric is `roc_auc_minority` (**ROC-AUC**).
 
 ## Results
 
