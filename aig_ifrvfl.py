@@ -231,6 +231,8 @@ class AIGIFRVFL(ClassifierMixin, BaseEstimator):
         trust_iterations: int = 1,
         refurbish: bool = False,
         q_rung: float = 1.0,
+        loo_select=None,
+        alpha_grid=None,
     ):
         self.granular = granular
         self.purity = purity
@@ -271,6 +273,8 @@ class AIGIFRVFL(ClassifierMixin, BaseEstimator):
         self.trust_iterations = trust_iterations
         self.refurbish = refurbish
         self.q_rung = q_rung
+        self.loo_select = loo_select
+        self.alpha_grid = alpha_grid
 
     # ------------------------------------------------------------------ checks
     def _validate_params(self):
@@ -292,6 +296,10 @@ class AIGIFRVFL(ClassifierMixin, BaseEstimator):
             raise ValueError("entropy_damping must be in [0, 1]")
         if int(self.trust_iterations) != self.trust_iterations or self.trust_iterations < 1:
             raise ValueError("trust_iterations must be an integer >= 1")
+        if self.loo_select is not None and (len(self.loo_select) == 0 or min(self.loo_select) <= 0):
+            raise ValueError("loo_select must be None or a non-empty sequence of positive lam values")
+        if self.alpha_grid is not None and self.loo_select is None:
+            raise ValueError("alpha_grid requires loo_select")
         if self.q_rung < 1:
             raise ValueError("q_rung must be >= 1")
         if self.consistency < 0:
@@ -591,7 +599,7 @@ class AIGIFRVFL(ClassifierMixin, BaseEstimator):
         """Exact leave-one-out outputs of the weighted ridge solution (balls and weights fixed)."""
         F = H @ self.Beta_
         Ainv_Ht = cho_solve(cf, H.T, check_finite=False)
-        h = self.lam * w * np.einsum("ij,ji->i", H, Ainv_Ht)
+        h = self.lam_ * w * np.einsum("ij,ji->i", H, Ainv_Ht)
         h = np.minimum(h, 1.0 - 1e-12)
         return (F - h[:, None] * T) / (1.0 - h[:, None])
 
@@ -670,6 +678,45 @@ class AIGIFRVFL(ClassifierMixin, BaseEstimator):
                 scores[te] = S[:, k] - np.delete(S, k, axis=1).max(axis=1)
         return scores
 
+    def _fit_output(self, yi, w_base, Y):
+        """Output layer for the current lam_: weighted ridge fit, then the LOO-trust rounds of the IF layer."""
+        self.w_, self.T_ = w_base, Y
+        self.Beta_, cf = self._solve(self.H_, self.w_, self.T_, self.lam_)
+        if self.membership != "ball":
+            rounds = int(self.trust_iterations) if self.membership == "granular" and self.loo_trust else 1
+            for _ in range(rounds):
+                if cf is None:
+                    raise LinAlgError("leave-one-out membership needs a Cholesky factorisation")
+                if self.membership == "loo":
+                    self.loo_mu_, self.loo_nu_, self.loo_pi_ = self._loo_intuitionistic(yi, cf)
+                    factor = 1.0 - self.loo_nu_
+                else:
+                    self.loo_s_, self.gmu_, self.gnu_, self.gpi_ = self._granular_intuitionistic(yi, cf)
+                    factor = self._granular_factor(yi)
+                    if self.refurbish:
+                        self.T_ = self._refurbished_targets(yi, Y)
+                w = w_base * factor
+                self.w_ = w / w.mean() if self.normalize_weights and w.mean() > 0 else w
+                self.Beta_, cf = self._solve(self.H_, self.w_, self.T_, self.lam_)
+        return cf
+
+    def _loo_criterion(self, yi, cf):
+        """Exact leave-one-out G-mean of the current fit (with the G-mean threshold if threshold='auto')."""
+        if cf is None:
+            return -np.inf
+        F = self._loo_outputs(self.H_, self.w_, self.T_, cf)
+        if self.threshold == "auto" and self.n_classes_ == 2:
+            k = self._minority_index()
+            s = F[:, k] - np.delete(F, k, axis=1).max(axis=1)
+            pos = yi == k
+            c = self._best_gmean_cut(s, pos)
+            pred_pos = s > c
+            tpr, tnr = (pred_pos & pos).sum() / max(pos.sum(), 1), (~pred_pos & ~pos).sum() / max((~pos).sum(), 1)
+            return float(np.sqrt(tpr * tnr))
+        pred = F.argmax(axis=1)
+        rec = np.array([(pred[yi == c] == c).mean() for c in range(self.n_classes_)])
+        return float(np.prod(rec) ** (1.0 / self.n_classes_))
+
     # ---------------------------------------------------------------- API
     def fit(self, X, y):
         X, y = check_X_y(X, y, dtype=float)
@@ -701,24 +748,29 @@ class AIGIFRVFL(ClassifierMixin, BaseEstimator):
         else:
             self.w_, self.T_ = self._sample_design(yi)
             self.H_ = self._features(Xs)
-        self.Beta_, cf = self._solve(self.H_, self.w_, self.T_, self.lam)
-        if self.membership != "ball":
-            w_base, Y = self.w_.copy(), self.T_.copy()
-            rounds = int(self.trust_iterations) if self.membership == "granular" and self.loo_trust else 1
-            for _ in range(rounds):
-                if cf is None:
-                    raise LinAlgError("leave-one-out membership needs a Cholesky factorisation")
-                if self.membership == "loo":
-                    self.loo_mu_, self.loo_nu_, self.loo_pi_ = self._loo_intuitionistic(yi, cf)
-                    factor = 1.0 - self.loo_nu_
-                else:
-                    self.loo_s_, self.gmu_, self.gnu_, self.gpi_ = self._granular_intuitionistic(yi, cf)
-                    factor = self._granular_factor(yi)
-                    if self.refurbish:
-                        self.T_ = self._refurbished_targets(yi, Y)
-                w = w_base * factor
-                self.w_ = w / w.mean() if self.normalize_weights and w.mean() > 0 else w
-                self.Beta_, cf = self._solve(self.H_, self.w_, self.T_, self.lam)
+        w_base, Y = self.w_.copy(), self.T_.copy()
+        if self.loo_select is None:
+            self.lam_ = float(self.lam)
+            cf = self._fit_output(yi, w_base, Y)
+        else:
+            # closed-form model selection: every candidate lam (and, for alpha_grid, class-cost exponent) is
+            # scored by the exact leave-one-out G-mean of the complete fit (trust rounds included)
+            alphas = [self.alpha] if self.alpha_grid is None else list(self.alpha_grid)
+            best, self.loo_path_ = None, []
+            for a in alphas:
+                wa = w_base * np.power(self.R_[yi], a - self.alpha)
+                wa = wa / wa.mean() if self.normalize_weights and wa.mean() > 0 else wa
+                for lam in self.loo_select:
+                    self.lam_ = float(lam)
+                    cf = self._fit_output(yi, wa, Y)
+                    score = self._loo_criterion(yi, cf)
+                    self.loo_path_.append((a, float(lam), score))
+                    if best is None or score > best[0] + 1e-12:
+                        best = (score, a, float(lam))
+            _, self.alpha_, self.lam_ = best
+            wa = w_base * np.power(self.R_[yi], self.alpha_ - self.alpha)
+            wa = wa / wa.mean() if self.normalize_weights and wa.mean() > 0 else wa
+            cf = self._fit_output(yi, wa, Y)
 
         self.offset_ = np.zeros(self.n_classes_)
         self.threshold_ = 0.0
@@ -754,11 +806,11 @@ class AIGIFRVFL(ClassifierMixin, BaseEstimator):
     def objective(self, B=None):
         B = self.Beta_ if B is None else B
         Rs = self.H_ @ B - self.T_
-        return 0.5 * np.sum(B ** 2) + 0.5 * self.lam * np.sum(self.w_[:, None] * Rs ** 2)
+        return 0.5 * np.sum(B ** 2) + 0.5 * self.lam_ * np.sum(self.w_[:, None] * Rs ** 2)
 
     def gradient(self, B=None):
         B = self.Beta_ if B is None else B
-        return B + self.lam * (self.H_.T * self.w_[None, :]) @ (self.H_ @ B - self.T_)
+        return B + self.lam_ * (self.H_.T * self.w_[None, :]) @ (self.H_ @ B - self.T_)
 
     def ball_frame(self):
         import pandas as pd

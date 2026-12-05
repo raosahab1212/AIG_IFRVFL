@@ -33,7 +33,7 @@ from joblib import Parallel, delayed
 from sklearn.model_selection import RepeatedStratifiedKFold
 
 from experiment_utils import METRIC_LABEL, dataset_means, describe, load_keel_dir, wilcoxon_vs
-from run_experiments import (ABLATION_MEANING, ABLATION_MODELS, CANDIDATE_MODELS, MODES, REFERENCE, RVFL_MODELS,
+from run_experiments import (ABLATION_MEANING, ABLATION_MODELS, CANDIDATE_MODELS, CONTROL_MODELS, MODES, REFERENCE, RVFL_MODELS,
                              tune_and_evaluate)
 
 MODELS = [REFERENCE, "AIG tuned - IF", "AIG tuned - consistency", "AIG tuned - reliability",
@@ -236,7 +236,7 @@ def main():
     n_splits, n_repeats, inner_splits, n_iter, max_ds = MODES[a.mode]
     out = Path(a.out or ("results/noise" if a.mode == "cv10" else f"results/noise_{a.mode}"))
     out.mkdir(parents=True, exist_ok=True)
-    all_models = {**RVFL_MODELS, **ABLATION_MODELS, **CANDIDATE_MODELS}
+    all_models = {**RVFL_MODELS, **ABLATION_MODELS, **CANDIDATE_MODELS, **CONTROL_MODELS}
     models = [m for m in a.models.split(",") if m] if a.models else MODELS + (list(CANDIDATE_MODELS) if a.candidate else [])
     conds = conditions([float(r) for r in a.noise.split(",")], [s for s in a.schemes.split(",") if s])
 

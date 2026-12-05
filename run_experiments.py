@@ -108,6 +108,12 @@ CANDIDATE_MODELS = {
     "AIG GIF focused grid": ("AIG-IFRVFL (GIF)", {"n_max": 50, "temperature": 0.25},
                              {"lam": [1e-2, 1e-1, 1.0, 10.0, 100.0], "hidden_units": [50, 100, 200, 500]}),
     "AIG GIF ensemble x5 + threshold": ("AIG-IFRVFL (GIF)", {}, {**LOO_SPACE, "threshold": ["argmax", "auto"]}, 5),
+    # closed-form model selection: lam chosen inside the model by the exact leave-one-out G-mean (with threshold)
+    "AIG GIF LOO-select": ("AIG-IFRVFL (GIF)", {"loo_select": [1e-2, 1e-1, 1.0, 10.0, 100.0], "threshold": "auto"},
+                           {"hidden_units": [50, 100, 200, 500], "n_max": [None, 50], "temperature": [0.25, 0.5, 1.0]}),
+    "AIG GIF LOO-select ensemble x5": ("AIG-IFRVFL (GIF)", {"loo_select": [1e-2, 1e-1, 1.0, 10.0, 100.0], "threshold": "auto"},
+                                       {"hidden_units": [50, 100, 200, 500], "n_max": [None, 50],
+                                        "temperature": [0.25, 0.5, 1.0]}, 5),
 }
 # matched controls of the proposed model: the class-weighted RVFL with the same intercept, threshold option and
 # random-seed ensemble, so that a gain of the proposed model cannot come from these shared ingredients
@@ -118,6 +124,12 @@ CONTROL_MODELS = {
     "CW-RVFL ensemble x5":  ("CW-RVFL", {"output_bias": True}, {**RVFL_SPACE, "alpha": [0.5, 1.0, 2.0]}, 5),
     "CW-RVFL ensemble x5 + threshold": ("CW-RVFL", {"output_bias": True},
                                         {**RVFL_SPACE, "alpha": [0.5, 1.0, 2.0], "threshold": ["argmax", "auto"]}, 5),
+    "CW-RVFL LOO-select":  ("CW-RVFL", {"output_bias": True, "fit_on": "samples", "loo_select": [1e-2, 1e-1, 1.0, 10.0, 100.0],
+                                        "alpha_grid": [0.5, 1.0, 2.0], "threshold": "auto"},
+                            {"hidden_units": [50, 100, 200, 500]}),
+    "CW-RVFL LOO-select ensemble x5": ("CW-RVFL", {"output_bias": True, "fit_on": "samples", "loo_select": [1e-2, 1e-1, 1.0, 10.0, 100.0],
+                                                   "alpha_grid": [0.5, 1.0, 2.0], "threshold": "auto"},
+                                       {"hidden_units": [50, 100, 200, 500]}, 5),
 }
 ABLATION_MEANING = {
     "AIG tuned + threshold": "LOO G-mean threshold added to the search",
@@ -137,6 +149,10 @@ ABLATION_MEANING = {
     "AIG GIF ensemble x5": "average of five copies with different random hidden layers",
     "AIG GIF ensemble x5 + threshold": "five-seed ensemble with the LOO G-mean threshold in the search",
     "CW-RVFL + bias": "matched control: class-weighted RVFL with output intercept",
+    "AIG GIF LOO-select": "lam and threshold selected inside the model by exact leave-one-out G-mean",
+    "AIG GIF LOO-select ensemble x5": "five-seed ensemble of the LOO-select model",
+    "CW-RVFL LOO-select": "matched control: class-weighted RVFL with the same LOO selection of lam, alpha, threshold",
+    "CW-RVFL LOO-select ensemble x5": "matched control: five-seed ensemble of CW-RVFL LOO-select",
     "CW-RVFL + threshold": "matched control: class-weighted RVFL with intercept and LOO G-mean threshold",
     "CW-RVFL ensemble x5": "matched control: five-seed ensemble of the class-weighted RVFL",
     "CW-RVFL ensemble x5 + threshold": "matched control: five-seed class-weighted RVFL ensemble with threshold",
