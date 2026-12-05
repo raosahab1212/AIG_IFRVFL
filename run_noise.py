@@ -277,6 +277,9 @@ def main():
     res = res[res.dataset.isin(datasets) & res.model.isin(models)]
     if (res.error != "").any():
         print(res.loc[res.error != "", ["dataset", "model", "scheme", "rate", "fold", "error"]].to_string())
+    if not (res.scheme == "clean").any():          # per-level CI jobs without the clean condition: merged later
+        print("no clean condition in these results; report skipped")
+        return
     M, W = report(res, models, out, conds, len(datasets))
     pd.set_option("display.width", 220)
     print(M.pivot_table(index="model", columns=["scheme", "rate"], values="auc").loc[models].round(4))

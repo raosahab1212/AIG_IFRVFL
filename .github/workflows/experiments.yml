@@ -1,40 +1,45 @@
-# Experiments of CS-LOO-RVFL, split into one job per (dataset, repeat) for the main study, one per
-# (dataset, noise level) for the label-noise study and one per dataset for the LOO study.
-# Start it by hand: Actions tab -> "experiments" -> "Run workflow".
-#   mode   cv10x5 = 5 x 10-fold CV (paper), cv10 = 10-fold CV, quick = smoke test on 4 datasets
-#   models empty = every study with the paper's model lists; a comma-separated list runs only those models in
-#          the main study (no noise, application or LOO study)
-# The merged results and PAPER_RESULTS.md are the "results" artifact of the run.
+# Gated experiments of CS-LOO-RVFL.  Start by hand: Actions tab -> "experiments" -> "Run workflow".
+#
+#   Stage 1  novelty gate   unit tests (mathematical claims) + repeat 0 of the 5 x 10-fold main study (every
+#                           model, one job per dataset) + LOO study (one job per dataset)
+#            gate           novelty_gate.py evaluates the pre-registered criteria C1, C2, C3, M
+#   Stage 2  full study     only if the gate passes: repeats 1-4 of the main study (one job per dataset and
+#                           repeat), label-noise study (one job per dataset and noise level), heart-failure
+#                           application; then the final merge, PAPER_RESULTS.md and the figures
+#
+#   mode   paper = the gated study above; quick = smoke test of every stage on 4 datasets (gate not enforced)
+#   force  run stage 2 even if the gate fails (default false: the full study needs a passed gate)
+# Artifacts: "gate" (GATE.md, gate.json, stage-1 results) and "results" (everything, after stage 2).
 name: experiments
 
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "cv10x5 = 5 x 10-fold CV (paper), cv10 = 10-fold CV, quick = smoke test on 4 datasets"
+        description: "paper = gated 5 x 10-fold study; quick = smoke test on 4 datasets"
         type: choice
-        options: [cv10x5, cv10, quick]
-        default: cv10x5
-      models:
-        description: "empty = all studies; or comma-separated model names (main study only)"
-        type: string
-        default: ""
+        options: [paper, quick]
+        default: paper
       datasets:
         description: "core = 34 KEEL datasets; all = + 15 larger/harder KEEL and UCI datasets"
         type: choice
         options: [all, core]
         default: all
+      force:
+        description: "run the full study even if the novelty gate fails"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 env:
   PYTHONUNBUFFERED: "1"
+  CVMODE: ${{ inputs.mode == 'quick' && 'quick' || 'cv10x5' }}
   # proposed model, its ablations, the earlier granular-ball model, the RVFL family (incl. GB-RVFL 2025 and
   # GE-IFRVFL-CIL 2024), class-balanced ML baselines, under-sampling ensembles and SMOTE references
   MAIN_MODELS: "CS-LOO-RVFL,CS-LOO - ensemble,CS-LOO - LOO selection,CS-LOO - threshold,CS-LOO - cost selection,CS-LOO - class cost,CS-LOO + granular IF,AIG-IFRVFL (GIF),RVFL,CW-RVFL,GB-RVFL,IF-RVFL,GE-IFRVFL-CIL,LR (balanced),SVM-RBF (balanced),RF (balanced),Extra Trees (balanced),AdaBoost (balanced),XGBoost (balanced),LightGBM (balanced),CatBoost (balanced),Balanced RF,EasyEnsemble,RUSBoost,SMOTE-SVM,SMOTE-LightGBM"
   NOISE_MODELS: "CS-LOO-RVFL,CS-LOO - ensemble,CS-LOO - LOO selection,CS-LOO + granular IF,AIG-IFRVFL (GIF),RVFL,CW-RVFL,GB-RVFL,IF-RVFL,GE-IFRVFL-CIL,LightGBM (balanced),Balanced RF,EasyEnsemble,RUSBoost,SMOTE-SVM"
-  MODELS: ${{ inputs.models }}
 
 jobs:
   setup:
@@ -42,8 +47,8 @@ jobs:
     outputs:
       datasets: ${{ steps.list.outputs.datasets }}
       repeats: ${{ steps.list.outputs.repeats }}
-      noisemode: ${{ steps.list.outputs.noisemode }}
-      appmode: ${{ steps.list.outputs.appmode }}
+      quick: ${{ steps.list.outputs.quick }}
+      tests: ${{ steps.tests.outcome }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -52,7 +57,8 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-lock.txt
       - run: pip install -r requirements-lock.txt
-      - run: python test_aig_ifrvfl.py
+      - id: tests                       # criterion M: exact LOO identity and eigen-path (and all other tests)
+        run: python test_aig_ifrvfl.py
       - run: python download_keel.py
       - if: inputs.datasets == 'all'
         run: python download_extra.py
@@ -62,11 +68,10 @@ jobs:
           import json, os
           from experiment_utils import load_keel_dir
           names = list(load_keel_dir("data"))
-          mode = os.environ["MODE"]
-          print("datasets=" + json.dumps(names[:4] if mode == "quick" else names))
-          print("repeats=" + json.dumps(list(range(5)) if mode == "cv10x5" else [0]))
-          print("noisemode=" + ("quick" if mode == "quick" else "cv10"))
-          print("appmode=" + ("quick" if mode == "quick" else "full"))
+          quick = os.environ["MODE"] == "quick"
+          print("datasets=" + json.dumps(names[:4] if quick else names))
+          print("repeats=" + json.dumps([0] if quick else [1, 2, 3, 4]))
+          print("quick=" + ("true" if quick else "false"))
           EOF
         env:
           MODE: ${{ inputs.mode }}
@@ -74,10 +79,110 @@ jobs:
         with:
           name: data
           path: data
-          retention-days: 7
+          retention-days: 14
 
-  main:
+  # ------------------------------------------------------------------ stage 1: novelty gate
+  gate-main:
     needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        dataset: ${{ fromJSON(needs.setup.outputs.datasets) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - run: pip install -r requirements-lock.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: data
+          path: data
+      - run: python run_experiments.py --mode "$CVMODE" --models "$MAIN_MODELS" --repeat 0 --only "${{ matrix.dataset }}" --data data --out out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: main-${{ matrix.dataset }}-r0
+          path: out/main_results.csv
+          retention-days: 30
+
+  loo-study:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        dataset: ${{ fromJSON(needs.setup.outputs.datasets) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - run: pip install -r requirements-lock.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: data
+          path: data
+      - run: python run_loo_study.py --mode "${{ inputs.mode == 'quick' && 'quick' || 'full' }}" --only "${{ matrix.dataset }}" --data data --out out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: loo-${{ matrix.dataset }}
+          path: out/loo_study.csv
+          retention-days: 30
+
+  gate:
+    needs: [setup, gate-main, loo-study]
+    if: always() && needs.setup.result == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      pass: ${{ steps.gate.outputs.pass }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - run: pip install -r requirements-lock.txt
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+          pattern: main-*
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+          pattern: loo-*
+      - id: gate
+        run: |
+          mkdir -p results/gate results/loo_study
+          python merge_results.py art results
+          python -c "import glob, pandas as pd; pd.concat([pd.read_csv(f) for f in sorted(glob.glob('art/loo-*/loo_study.csv'))]).to_csv('results/loo_study/loo_study.csv', index=False)"
+          python run_loo_study.py --report-only --out results/loo_study || true
+          flag=""; [ "${{ needs.setup.outputs.tests }}" = "success" ] && flag="--tests-passed"
+          python novelty_gate.py results/all_main/main_results.csv results/loo_study/loo_study.csv results/gate $flag | tee gate.log
+          grep -q '^pass=true' gate.log && echo "pass=true" >> "$GITHUB_OUTPUT" || echo "pass=false" >> "$GITHUB_OUTPUT"
+          cat results/gate/GATE.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate
+          path: results
+          retention-days: 90
+
+  # ------------------------------------------------------------------ stage 2: full study (gated)
+  full-main:
+    needs: [setup, gate]
+    if: needs.gate.outputs.pass == 'true' || inputs.force || needs.setup.outputs.quick == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -98,17 +203,17 @@ jobs:
         with:
           name: data
           path: data
-      - run: python run_experiments.py --mode "${{ inputs.mode }}" --models "${MODELS:-$MAIN_MODELS}" --repeat ${{ matrix.repeat }} --only "${{ matrix.dataset }}" --data data --out out
+      - run: python run_experiments.py --mode "$CVMODE" --models "$MAIN_MODELS" --repeat ${{ matrix.repeat }} --only "${{ matrix.dataset }}" --data data --out out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: main-${{ matrix.dataset }}-r${{ matrix.repeat }}
+          name: full-${{ matrix.dataset }}-r${{ matrix.repeat }}
           path: out/main_results.csv
           retention-days: 30
 
   noise:
-    needs: setup
-    if: inputs.models == ''
+    needs: [setup, gate]
+    if: needs.gate.outputs.pass == 'true' || inputs.force || needs.setup.outputs.quick == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -129,8 +234,8 @@ jobs:
         with:
           name: data
           path: data
-      # random and minority-only flips at one noise level per job; the clean condition runs once, in the 5% job
-      - run: python run_noise.py --mode "${{ needs.setup.outputs.noisemode }}" --models "$NOISE_MODELS" --noise "${{ matrix.level == '0.05' && '0,0.05' || matrix.level }}" --schemes random,minority --only "${{ matrix.dataset }}" --data data --out out
+      # random and minority-only flips at one level per job (single 10-fold CV); clean runs once, in the 5% job
+      - run: python run_noise.py --mode "${{ inputs.mode == 'quick' && 'quick' || 'cv10' }}" --models "$NOISE_MODELS" --noise "${{ matrix.level == '0.05' && '0,0.05' || matrix.level }}" --schemes random,minority --only "${{ matrix.dataset }}" --data data --out out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -138,39 +243,9 @@ jobs:
           path: out/main_results.csv
           retention-days: 30
 
-  loo-study:
-    needs: setup
-    if: inputs.models == ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 350
-    strategy:
-      fail-fast: false
-      max-parallel: 20
-      matrix:
-        dataset: ${{ fromJSON(needs.setup.outputs.datasets) }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-          cache: pip
-          cache-dependency-path: requirements-lock.txt
-      - run: pip install -r requirements-lock.txt
-      - uses: actions/download-artifact@v4
-        with:
-          name: data
-          path: data
-      - run: python run_loo_study.py --mode "${{ needs.setup.outputs.appmode }}" --only "${{ matrix.dataset }}" --data data --out out
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: loo-${{ matrix.dataset }}
-          path: out/loo_study.csv
-          retention-days: 30
-
   application:
-    needs: setup
-    if: inputs.models == ''
+    needs: [setup, gate]
+    if: needs.gate.outputs.pass == 'true' || inputs.force || needs.setup.outputs.quick == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
@@ -185,7 +260,7 @@ jobs:
         with:
           name: data
           path: data
-      - run: python run_application.py --mode "${{ needs.setup.outputs.appmode }}" --candidate --balanced --data data --out results/application_proposed
+      - run: python run_application.py --mode "${{ inputs.mode == 'quick' && 'quick' || 'full' }}" --candidate --balanced --data data --out results/application_proposed
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -194,8 +269,8 @@ jobs:
           retention-days: 30
 
   merge:
-    needs: [setup, main, noise, loo-study, application]
-    if: always() && needs.setup.result == 'success'
+    needs: [setup, gate, full-main, noise, application]
+    if: always() && needs.gate.result == 'success' && needs.full-main.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -211,38 +286,33 @@ jobs:
           path: data
       - uses: actions/download-artifact@v4
         with:
+          name: gate
+          path: results
+      - uses: actions/download-artifact@v4
+        with:
           path: art
           pattern: main-*
       - uses: actions/download-artifact@v4
-        if: inputs.models == ''
+        with:
+          path: art
+          pattern: full-*
+      - uses: actions/download-artifact@v4
         with:
           path: art
           pattern: noise-*
       - uses: actions/download-artifact@v4
-        if: inputs.models == ''
-        continue-on-error: true
-        with:
-          path: art
-          pattern: loo-*
-      - uses: actions/download-artifact@v4
-        if: inputs.models == ''
         continue-on-error: true
         with:
           name: application
           path: results
       - run: python merge_results.py art results
-      - name: LOO study report
-        if: inputs.models == ''
-        continue-on-error: true
-        run: |
-          mkdir -p results/loo_study
-          python -c "import glob, pandas as pd; pd.concat([pd.read_csv(f) for f in sorted(glob.glob('art/loo-*/loo_study.csv'))]).to_csv('results/loo_study/loo_study.csv', index=False)"
-          python run_loo_study.py --report-only --out results/loo_study
-      - run: python run_experiments.py --mode "${{ inputs.mode }}" --report-only --models "${MODELS:-$MAIN_MODELS}" --data data --out results/all_main
-      - if: inputs.models == ''
-        continue-on-error: true
-        run: python run_noise.py --mode "${{ needs.setup.outputs.noisemode }}" --report-only --models "$NOISE_MODELS" --noise 0,0.05,0.1,0.2 --schemes random,minority --data data --out results/all_noise
+      - run: python run_experiments.py --mode "$CVMODE" --report-only --models "$MAIN_MODELS" --data data --out results/all_main
+      - continue-on-error: true
+        run: python run_noise.py --mode "${{ inputs.mode == 'quick' && 'quick' || 'cv10' }}" --report-only --models "$NOISE_MODELS" --noise 0,0.05,0.1,0.2 --schemes random,minority --data data --out results/all_noise
       - run: python analyze_results.py results
+      - continue-on-error: true
+        run: python make_paper_figures.py results
+      - run: cat results/PAPER_RESULTS.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: results
