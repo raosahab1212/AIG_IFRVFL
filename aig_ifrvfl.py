@@ -46,7 +46,8 @@ from sklearn.model_selection import StratifiedKFold
 from sklearn.preprocessing import StandardScaler
 from sklearn.utils.validation import check_is_fitted, check_X_y, check_array
 
-__all__ = ["Ball", "AIGIFRVFL", "make_variant", "VARIANTS", "minority_score"]
+__all__ = ["Ball", "AIGIFRVFL", "SeedEnsemble", "make_variant", "make_cs_loo_rvfl", "VARIANTS", "LOO_LAMBDAS",
+           "minority_score"]
 
 
 # ----------------------------------------------------------------------------
@@ -861,7 +862,43 @@ VARIANTS = {
 }
 
 
+# CS-LOO-RVFL: cost-sensitive RVFL whose ridge constant lam, class-cost exponent alpha and decision threshold are
+# selected inside the model by the exact closed-form leave-one-out G-mean (no resampling of either class), averaged
+# over a small ensemble of random hidden layers.
+LOO_LAMBDAS = (1e-2, 1e-1, 1.0, 10.0, 100.0)
+VARIANTS["CS-LOO-RVFL"] = dict(granular=False, alpha=1.0, beta=0.0, target="hard", reliability="none",
+                               fit_on="samples", output_bias=True, threshold="auto", lam=0.1,
+                               loo_select=LOO_LAMBDAS, alpha_grid=(0.5, 1.0, 2.0))
+
+
 def make_variant(name, **overrides):
     params = dict(VARIANTS[name])
     params.update(overrides)
     return AIGIFRVFL(**params)
+
+
+class SeedEnsemble(ClassifierMixin, BaseEstimator):
+    """Average of the decision functions of `n` copies of an estimator that differ only in their random seed
+    (the random hidden layer).  Parameters of the base estimator are set with the prefix `estimator__`."""
+
+    def __init__(self, estimator=None, n=5):
+        self.estimator = estimator
+        self.n = n
+
+    def fit(self, X, y):
+        seed = self.estimator.get_params().get("random_state") or 0
+        self.estimators_ = [clone(self.estimator).set_params(random_state=seed + k).fit(X, y) for k in range(self.n)]
+        self.classes_ = self.estimators_[0].classes_
+        return self
+
+    def decision_function(self, X):
+        return np.mean([e.decision_function(X) for e in self.estimators_], axis=0)
+
+    def predict(self, X):
+        return self.classes_[np.argmax(self.decision_function(X), axis=1)]
+
+
+def make_cs_loo_rvfl(n_ensemble=5, **overrides):
+    """The proposed CS-LOO-RVFL (an ensemble of `n_ensemble` self-tuned cost-sensitive RVFLs)."""
+    base = make_variant("CS-LOO-RVFL", **overrides)
+    return base if n_ensemble <= 1 else SeedEnsemble(base, n_ensemble)

@@ -36,10 +36,11 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import MinMaxScaler
 from sklearn.svm import SVC
 from sklearn.utils.class_weight import compute_sample_weight
+from imblearn.ensemble import RUSBoostClassifier
 from imblearn.over_sampling import SMOTE
 from xgboost import XGBClassifier
 
-from aig_ifrvfl import make_variant
+from aig_ifrvfl import LOO_LAMBDAS, SeedEnsemble, make_variant
 from competitors import GBRVFL, GEIFRVFLCIL, IFRVFL
 from experiment_utils import (METRIC_LABEL, METRICS, average_ranks, dataset_means, describe, evaluate,
                               find_duplicate_datasets, friedman_iman_davenport, gmean_score, load_keel_dir,
@@ -85,10 +86,9 @@ ABLATION_MODELS = {   # one component of the proposed model changed; same space 
 # candidate replacements of the IF layer: granular IF (ball membership with leave-one-out-trusted counts, trust
 # recomputed over three self-consistent rounds) and per-sample LOO membership; hesitation from the ball ambiguity
 LOO_SPACE = {**RVFL_SPACE, "n_max": [None, 50], "temperature": [0.25, 0.5, 1.0]}
-PROPOSED = "AIG-IFRVFL (GIF)"
-REFERENCE = PROPOSED
+PREVIOUS = "AIG-IFRVFL (GIF)"          # the earlier granular-ball model, now a baseline / ablation
 CANDIDATE_MODELS = {
-    PROPOSED:               ("AIG-IFRVFL (GIF)", {}, LOO_SPACE),
+    PREVIOUS:               ("AIG-IFRVFL (GIF)", {}, LOO_SPACE),
     "AIG GIF - hesitation": ("AIG-IFRVFL (GIF)", {"hesitation": False}, LOO_SPACE),
     "AIG GIF - LOO trust":  ("AIG-IFRVFL (GIF)", {"loo_trust": False}, LOO_SPACE),
     "AIG GIF entropy hesitation": ("AIG-IFRVFL (GIF)", {"hesitation_source": "entropy"}, LOO_SPACE),
@@ -131,7 +131,33 @@ CONTROL_MODELS = {
                                                    "alpha_grid": [0.5, 1.0, 2.0], "threshold": "auto"},
                                        {"hidden_units": [50, 100, 200, 500]}, 5),
 }
+# ------------------------------------------------------------------ proposed model: CS-LOO-RVFL
+# Only the hidden-layer width is searched by the common inner CV; lam, the class-cost exponent alpha and the
+# threshold are selected inside the model by exact leave-one-out.  Each ablation removes one ingredient.
+PROPOSED = "CS-LOO-RVFL"
+REFERENCE = PROPOSED
+WIDTHS = {"hidden_units": [50, 100, 200, 500]}
+LOO_FIX = {"loo_select": list(LOO_LAMBDAS), "alpha_grid": [0.5, 1.0, 2.0], "threshold": "auto"}
+PROPOSED_MODELS = {
+    PROPOSED:                         ("CS-LOO-RVFL", {}, WIDTHS, 5),
+    "CS-LOO - ensemble":              ("CS-LOO-RVFL", {}, WIDTHS),
+    "CS-LOO - LOO selection":         ("CW-RVFL", {"output_bias": True},
+                                       {**RVFL_SPACE, "hidden_units": [50, 100, 200, 500], "alpha": [0.5, 1.0, 2.0],
+                                        "threshold": ["argmax", "auto"]}, 5),
+    "CS-LOO - threshold":             ("CS-LOO-RVFL", {"threshold": "argmax"}, WIDTHS, 5),
+    "CS-LOO - cost selection":        ("CS-LOO-RVFL", {"alpha_grid": None}, WIDTHS, 5),
+    "CS-LOO - class cost":            ("CS-LOO-RVFL", {"alpha": 0.0, "alpha_grid": None}, WIDTHS, 5),
+    "CS-LOO + granular IF":           ("AIG-IFRVFL (GIF)", LOO_FIX,
+                                       {**WIDTHS, "n_max": [None, 50], "temperature": [0.25, 0.5, 1.0]}, 5),
+}
+
 ABLATION_MEANING = {
+    "CS-LOO - ensemble": "single network instead of the five-seed ensemble",
+    "CS-LOO - LOO selection": "lam, alpha and threshold tuned by the inner 3-fold random search instead of exact LOO",
+    "CS-LOO - threshold": "argmax decision (LOO selects lam and alpha only)",
+    "CS-LOO - cost selection": "class-cost exponent fixed at alpha = 1 (inverse class frequency)",
+    "CS-LOO - class cost": "no class cost (alpha = 0); imbalance handled by the LOO threshold only",
+    "CS-LOO + granular IF": "granular-ball intuitionistic-fuzzy trust weights added (the earlier AIG-IFRVFL layer)",
     "AIG tuned + threshold": "LOO G-mean threshold added to the search",
     "AIG tuned - bias": "no output-layer intercept",
     "AIG tuned - consistency": "gamma = 0 (no label-consistency weight)",
@@ -187,6 +213,19 @@ BALANCED_PARAMS = {"SVM-RBF": dict(class_weight="balanced"), "LR": dict(class_we
 IMB_COMPETITORS = ["Balanced RF", "EasyEnsemble", "RUSBoost", "SMOTE-SVM", "SMOTE-LightGBM"]
 
 
+class SafeRUSBoost(RUSBoostClassifier):
+    """RUSBoost that, when the first weak learner is no better than chance (possible with only a handful of
+    minority samples in the under-sampled set), refits once with an unpruned base tree instead of failing."""
+    def fit(self, X, y, sample_weight=None):
+        try:
+            return super().fit(X, y, sample_weight)
+        except ValueError as exc:
+            if "worse than random" not in str(exc):
+                raise
+            self.estimator.set_params(max_depth=None)
+            return super().fit(X, y, sample_weight)
+
+
 class BalancedAdaBoost(AdaBoostClassifier):
     """AdaBoost with class-balanced initial sample weights."""
     def fit(self, X, y, sample_weight=None):
@@ -214,25 +253,6 @@ class SafeSMOTE(SMOTE):
 
 def prefixed(space):
     return {f"clf__{k}": v for k, v in space.items()}
-
-
-class SeedEnsemble(ClassifierMixin, BaseEstimator):
-    """Average of the decision functions of `n` copies of an estimator that differ only in their random seed."""
-    def __init__(self, estimator=None, n=5):
-        self.estimator = estimator
-        self.n = n
-
-    def fit(self, X, y):
-        seed = self.estimator.get_params().get("random_state") or 0
-        self.estimators_ = [clone(self.estimator).set_params(random_state=seed + k).fit(X, y) for k in range(self.n)]
-        self.classes_ = self.estimators_[0].classes_
-        return self
-
-    def decision_function(self, X):
-        return np.mean([e.decision_function(X) for e in self.estimators_], axis=0)
-
-    def predict(self, X):
-        return self.classes_[np.argmax(self.decision_function(X), axis=1)]
 
 
 def build_model(name, seed, all_models):
@@ -265,9 +285,8 @@ def build_model(name, seed, all_models):
         return with_imputer(EasyEnsembleClassifier(random_state=seed, n_jobs=1)), prefixed(
             {"n_estimators": [10, 20, 40]})
     if name == "RUSBoost":
-        from imblearn.ensemble import RUSBoostClassifier
         from sklearn.tree import DecisionTreeClassifier
-        est = RUSBoostClassifier(estimator=DecisionTreeClassifier(max_depth=3), random_state=seed)
+        est = SafeRUSBoost(estimator=DecisionTreeClassifier(max_depth=3), random_state=seed)
         return with_imputer(est), prefixed({"n_estimators": [50, 100, 200, 400], "learning_rate": [0.01, 0.1, 0.5, 1.0],
                                             "estimator__max_depth": [2, 4, 8]})
     if name in ("SMOTE-SVM", "SMOTE-LightGBM"):
@@ -437,6 +456,7 @@ def main():
     ap.add_argument("--imbalance", action="store_true",
                     help="add matched CW-RVFL controls and imbalance-specific competitors (under-sampling, SMOTE)")
     ap.add_argument("--models", default=None, help="comma-separated subset")
+    ap.add_argument("--repeat", type=int, default=None, help="run only this repeat of the outer CV (one CI job)")
     ap.add_argument("--only", default=None, help="comma-separated dataset names (run a subset, e.g. one CI job)")
     ap.add_argument("--report-only", action="store_true", help="skip training; only rebuild the report from main_results.csv")
     ap.add_argument("--jobs", type=int, default=-1)
@@ -446,7 +466,7 @@ def main():
     n_splits, n_repeats, inner_splits, n_iter, max_ds = MODES[a.mode]
     out = Path(a.out or ("results/main" if a.mode == "cv10" else f"results/{a.mode}"))
     out.mkdir(parents=True, exist_ok=True)
-    all_models = {**RVFL_MODELS, **ABLATION_MODELS, **CANDIDATE_MODELS, **CONTROL_MODELS}
+    all_models = {**RVFL_MODELS, **ABLATION_MODELS, **CANDIDATE_MODELS, **CONTROL_MODELS, **PROPOSED_MODELS}
     models = (ML_BASELINES + COMPETITORS + list(RVFL_MODELS) + (list(ABLATION_MODELS) if a.ablations else [])
               + (list(CANDIDATE_MODELS) if a.candidate else []) + (ML_BALANCED if a.balanced else [])
               + (list(CONTROL_MODELS) + IMB_COMPETITORS if a.imbalance else []))
@@ -473,7 +493,7 @@ def main():
     t_all = time.perf_counter()
     for ds, (X, y) in ({} if a.report_only else datasets).items():
         tasks = [(ds, X, y, *divmod(k, n_splits), tr, te, m, a.seed, n_iter, inner_splits, all_models)
-                 for k, (tr, te) in enumerate(outer.split(X, y)) for m in models
+                 for k, (tr, te) in enumerate(outer.split(X, y)) if a.repeat is None or k // n_splits == a.repeat for m in models
                  if (ds, *divmod(k, n_splits), m) not in done_keys]
         if not tasks:
             continue
