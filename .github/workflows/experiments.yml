@@ -9,22 +9,27 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "cv10 = full experiments, quick = smoke test on 4 datasets"
+        description: "cv10 = 10-fold CV, cv10x5 = 5 x 10-fold CV, quick = smoke test on 4 datasets"
         type: choice
-        options: [cv10, quick]
+        options: [cv10, cv10x5, quick]
         default: cv10
       models:
-        description: "empty = all experiments; or comma-separated model names (main study only)"
+        description: "empty = all experiments; 'pilot' = method-selection pilot; or comma-separated model names (main study only)"
         type: string
         default: ""
+      datasets:
+        description: "core = 34 KEEL datasets; all = + 15 larger/harder KEEL and UCI datasets"
+        type: choice
+        options: [all, core]
+        default: all
 
 permissions:
   contents: read
 
 env:
   PYTHONUNBUFFERED: "1"
-  MODELS: ${{ inputs.models }}
-  NOISE_MODELS: "AIG-IFRVFL (GIF),AIG GIF - iteration,AIG GIF + refurbishment,AIG GIF q=2 (Pythagorean),AIG GIF q=3 (Fermatean),AIG GIF - hesitation,AIG GIF - LOO trust,AIG GIF + entropy damping,AIG-IFRVFL (tuned),RVFL,CW-RVFL,GB-RVFL,IF-RVFL,GE-IFRVFL-CIL"
+  MODELS: ${{ inputs.models == 'pilot' && 'AIG-IFRVFL (GIF),AIG GIF ensemble x5,AIG GIF + threshold,AIG GIF ensemble x5 + threshold,AIG GIF LOO-select,AIG GIF LOO-select ensemble x5,AIG GIF - LOO trust,CW-RVFL + bias,CW-RVFL + threshold,CW-RVFL ensemble x5,CW-RVFL ensemble x5 + threshold,CW-RVFL LOO-select,CW-RVFL LOO-select ensemble x5,GE-IFRVFL-CIL,GB-RVFL,LightGBM (balanced),CatBoost (balanced),Balanced RF,EasyEnsemble,RUSBoost,SMOTE-SVM,SMOTE-LightGBM' || inputs.models }}
+  NOISE_MODELS: "AIG-IFRVFL (GIF),AIG GIF LOO-select,CW-RVFL + threshold,CW-RVFL LOO-select,LightGBM (balanced),Balanced RF,EasyEnsemble,SMOTE-SVM,AIG GIF - iteration,AIG GIF + refurbishment,AIG GIF q=2 (Pythagorean),AIG GIF q=3 (Fermatean),AIG GIF - hesitation,AIG GIF - LOO trust,AIG GIF + entropy damping,AIG-IFRVFL (tuned),RVFL,CW-RVFL,GB-RVFL,IF-RVFL,GE-IFRVFL-CIL"
 
 jobs:
   setup:
@@ -42,6 +47,8 @@ jobs:
       - run: pip install -r requirements-lock.txt
       - run: python test_aig_ifrvfl.py
       - run: python download_keel.py
+      - if: inputs.datasets == 'all'
+        run: python download_extra.py
       - id: list
         run: |
           python - >> "$GITHUB_OUTPUT" <<'EOF'
@@ -85,7 +92,7 @@ jobs:
           if [ -n "$MODELS" ]; then
             python run_experiments.py --mode "${{ inputs.mode }}" --models "$MODELS" --only "${{ matrix.dataset }}" --data data --out out
           else
-            python run_experiments.py --mode "${{ inputs.mode }}" --balanced --candidate --only "${{ matrix.dataset }}" --data data --out out
+            python run_experiments.py --mode "${{ inputs.mode }}" --balanced --candidate --imbalance --only "${{ matrix.dataset }}" --data data --out out
           fi
       - uses: actions/upload-artifact@v4
         if: always()
@@ -186,7 +193,7 @@ jobs:
           if [ -n "$MODELS" ]; then
             python run_experiments.py --mode "${{ inputs.mode }}" --report-only --models "$MODELS" --data data --out results/all_main
           else
-            python run_experiments.py --mode "${{ inputs.mode }}" --report-only --balanced --candidate --data data --out results/all_main
+            python run_experiments.py --mode "${{ inputs.mode }}" --report-only --balanced --candidate --imbalance --data data --out results/all_main
           fi
       - if: inputs.models == ''
         run: python run_noise.py --mode "${{ inputs.mode }}" --report-only --models "$NOISE_MODELS" --noise 0,0.05,0.1,0.2 --schemes random,minority --data data --out results/all_noise

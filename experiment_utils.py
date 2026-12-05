@@ -136,10 +136,12 @@ def evaluate(est, X_te, y_te, minority):
 # metrics of the comparison (minority class = positive class): accuracy, AUC = (1 + TPR - FPR) / 2,
 # F-measure, G-mean1 = sqrt(specificity * recall), G-mean2 = sqrt(precision * recall)
 METRICS = ["accuracy", "auc", "f_measure", "gmean1", "gmean2", "pr_auc_minority", "roc_auc_minority"]
-METRIC_LABEL = {"accuracy": "Accuracy", "auc": "AUC", "f_measure": "F-measure", "gmean1": "G-mean1",
+# NOTE: "auc" is the single-threshold AUC (1 + TPR - FPR) / 2, i.e. the balanced accuracy of the binary
+# decision; it is labelled "BAcc" to avoid confusing it with the threshold-free ROC-AUC ("roc_auc_minority").
+METRIC_LABEL = {"accuracy": "Accuracy", "auc": "BAcc", "f_measure": "F-measure", "gmean1": "G-mean1",
                 "gmean2": "G-mean2", "balanced_accuracy": "Balanced accuracy", "gmean": "G-mean",
                 "f1_minority": "Minority F1", "mcc": "MCC", "pr_auc_minority": "Minority PR-AUC",
-                "roc_auc_minority": "Minority ROC-AUC"}
+                "roc_auc_minority": "ROC-AUC"}
 
 
 # ------------------------------------------------------------------------ statistics
