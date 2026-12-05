@@ -36,6 +36,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import MinMaxScaler
 from sklearn.svm import SVC
 from sklearn.utils.class_weight import compute_sample_weight
+from imblearn.over_sampling import SMOTE
 from xgboost import XGBClassifier
 
 from aig_ifrvfl import make_variant
@@ -47,8 +48,8 @@ from experiment_utils import (METRIC_LABEL, METRICS, average_ranks, dataset_mean
 MODES = {  # outer splits, repeats, inner splits, n_iter, max datasets
     "quick": (3, 1, 2, 3, 4),
     "cv10": (10, 1, 3, 20, None),
+    "cv10x5": (10, 5, 3, 20, None),     # 5 x stratified 10-fold CV (variance of the comparison over partitions)
 }
-REFERENCE = "AIG-IFRVFL (tuned)"
 SCORER = make_scorer(gmean_score)
 
 # ------------------------------------------------------------------ search spaces
@@ -85,6 +86,7 @@ ABLATION_MODELS = {   # one component of the proposed model changed; same space 
 # recomputed over three self-consistent rounds) and per-sample LOO membership; hesitation from the ball ambiguity
 LOO_SPACE = {**RVFL_SPACE, "n_max": [None, 50], "temperature": [0.25, 0.5, 1.0]}
 PROPOSED = "AIG-IFRVFL (GIF)"
+REFERENCE = PROPOSED
 CANDIDATE_MODELS = {
     PROPOSED:               ("AIG-IFRVFL (GIF)", {}, LOO_SPACE),
     "AIG GIF - hesitation": ("AIG-IFRVFL (GIF)", {"hesitation": False}, LOO_SPACE),
@@ -105,6 +107,17 @@ CANDIDATE_MODELS = {
                                                      "temperature": [0.25, 0.5, 1.0]}),
     "AIG GIF focused grid": ("AIG-IFRVFL (GIF)", {"n_max": 50, "temperature": 0.25},
                              {"lam": [1e-2, 1e-1, 1.0, 10.0, 100.0], "hidden_units": [50, 100, 200, 500]}),
+    "AIG GIF ensemble x5 + threshold": ("AIG-IFRVFL (GIF)", {}, {**LOO_SPACE, "threshold": ["argmax", "auto"]}, 5),
+}
+# matched controls of the proposed model: the class-weighted RVFL with the same intercept, threshold option and
+# random-seed ensemble, so that a gain of the proposed model cannot come from these shared ingredients
+CONTROL_MODELS = {
+    "CW-RVFL + bias":       ("CW-RVFL", {"output_bias": True}, {**RVFL_SPACE, "alpha": [0.5, 1.0, 2.0]}),
+    "CW-RVFL + threshold":  ("CW-RVFL", {"output_bias": True},
+                             {**RVFL_SPACE, "alpha": [0.5, 1.0, 2.0], "threshold": ["argmax", "auto"]}),
+    "CW-RVFL ensemble x5":  ("CW-RVFL", {"output_bias": True}, {**RVFL_SPACE, "alpha": [0.5, 1.0, 2.0]}, 5),
+    "CW-RVFL ensemble x5 + threshold": ("CW-RVFL", {"output_bias": True},
+                                        {**RVFL_SPACE, "alpha": [0.5, 1.0, 2.0], "threshold": ["argmax", "auto"]}, 5),
 }
 ABLATION_MEANING = {
     "AIG tuned + threshold": "LOO G-mean threshold added to the search",
@@ -122,6 +135,11 @@ ABLATION_MEANING = {
     "AIG GIF + refurbishment": "IF label refurbishment: non-membership moved to the other class's target",
     "AIG GIF + threshold": "exact leave-one-out G-mean threshold added to the search",
     "AIG GIF ensemble x5": "average of five copies with different random hidden layers",
+    "AIG GIF ensemble x5 + threshold": "five-seed ensemble with the LOO G-mean threshold in the search",
+    "CW-RVFL + bias": "matched control: class-weighted RVFL with output intercept",
+    "CW-RVFL + threshold": "matched control: class-weighted RVFL with intercept and LOO G-mean threshold",
+    "CW-RVFL ensemble x5": "matched control: five-seed ensemble of the class-weighted RVFL",
+    "CW-RVFL ensemble x5 + threshold": "matched control: five-seed class-weighted RVFL ensemble with threshold",
     "AIG GIF wide grid": "search space with up to 1000 hidden units and lam up to 1000",
     "AIG GIF focused grid": "ball settings fixed (n_max 50, temperature 0.25); full lam x hidden-unit grid searched",
     "AIG GIF q=2 (Pythagorean)": "q-rung orthopair triple with q = 2 (Pythagorean) instead of q = 1 (intuitionistic)",
@@ -148,6 +166,11 @@ BALANCED_PARAMS = {"SVM-RBF": dict(class_weight="balanced"), "LR": dict(class_we
                    "LightGBM": dict(class_weight="balanced"), "CatBoost": dict(auto_class_weights="Balanced")}
 
 
+# imbalance-specific learners (imbalanced-learn): under-sampling ensembles and, as an over-sampling reference,
+# SMOTE in front of the RBF SVM / LightGBM (SMOTE is fitted inside every training fold only)
+IMB_COMPETITORS = ["Balanced RF", "EasyEnsemble", "RUSBoost", "SMOTE-SVM", "SMOTE-LightGBM"]
+
+
 class BalancedAdaBoost(AdaBoostClassifier):
     """AdaBoost with class-balanced initial sample weights."""
     def fit(self, X, y, sample_weight=None):
@@ -160,6 +183,17 @@ class BalancedXGB(XGBClassifier):
     def fit(self, X, y, **kw):
         kw.setdefault("sample_weight", compute_sample_weight("balanced", y))
         return super().fit(X, y, **kw)
+
+
+class SafeSMOTE(SMOTE):
+    """SMOTE whose number of neighbours is capped by the minority size of the (inner) training fold."""
+    def _fit_resample(self, X, y):
+        k = self.k_neighbors
+        self.k_neighbors = int(max(1, min(k, np.bincount(np.unique(y, return_inverse=True)[1]).min() - 1)))
+        try:
+            return super()._fit_resample(X, y)
+        finally:
+            self.k_neighbors = k
 
 
 def prefixed(space):
@@ -205,6 +239,27 @@ def build_model(name, seed, all_models):
             clf.set_params(**BALANCED_PARAMS[base])
         est.steps[-1] = ("clf", clf)
         return est, space
+    if name == "Balanced RF":
+        from imblearn.ensemble import BalancedRandomForestClassifier
+        est = BalancedRandomForestClassifier(n_estimators=300, random_state=seed, n_jobs=1, sampling_strategy="all",
+                                             replacement=True, bootstrap=False)
+        return with_imputer(est), prefixed(TREE_SPACE)
+    if name == "EasyEnsemble":
+        from imblearn.ensemble import EasyEnsembleClassifier
+        return with_imputer(EasyEnsembleClassifier(random_state=seed, n_jobs=1)), prefixed(
+            {"n_estimators": [10, 20, 40]})
+    if name == "RUSBoost":
+        from imblearn.ensemble import RUSBoostClassifier
+        from sklearn.tree import DecisionTreeClassifier
+        est = RUSBoostClassifier(estimator=DecisionTreeClassifier(max_depth=3), random_state=seed)
+        return with_imputer(est), prefixed({"n_estimators": [50, 100, 200, 400], "learning_rate": [0.01, 0.1, 0.5, 1.0],
+                                            "estimator__max_depth": [2, 4, 8]})
+    if name in ("SMOTE-SVM", "SMOTE-LightGBM"):
+        from imblearn.pipeline import Pipeline as ImbPipeline
+        base, base_space = build_model({"SMOTE-SVM": "SVM-RBF", "SMOTE-LightGBM": "LightGBM"}[name], seed, all_models)
+        est = ImbPipeline([("impute", SimpleImputer(strategy="median")), ("scale", MinMaxScaler()),
+                           ("smote", SafeSMOTE(random_state=seed)), ("clf", base.steps[-1][1])])
+        return est, {**base_space, "smote__k_neighbors": [3, 5]}
     if name == "LR":
         return with_imputer(LogisticRegression(max_iter=5000)), prefixed({"C": POW10})
     if name == "SVM-RBF":
@@ -342,7 +397,7 @@ def report(res, models, out, n_datasets):
     lines += ["## Mean over datasets\n", means.round(4).to_markdown(), "\n## Average ranks (lower = better)\n",
               R.round(2).to_markdown(), "\n## Friedman / Iman-Davenport / Nemenyi\n", stats_df.round(4).to_markdown()]
     if REFERENCE in models and (out / "wilcoxon_auc.csv").exists():   # tests need >= 2 datasets (not in one-dataset jobs)
-        for metric in ["auc", "gmean1"]:
+        for metric in ["gmean1", "roc_auc_minority", "auc", "f_measure"]:
             w = pd.read_csv(out / f"wilcoxon_{metric}.csv")
             w.insert(1, "removed / differs by", w.competitor.map(ABLATION_MEANING).fillna(""))
             lines += [f"\n## Wilcoxon: {REFERENCE} vs each model, {METRIC_LABEL[metric]} (Holm)\n",
@@ -363,6 +418,8 @@ def main():
     ap.add_argument("--ablations", action="store_true")
     ap.add_argument("--candidate", action="store_true", help="add the LOO-IF model and its ablation")
     ap.add_argument("--balanced", action="store_true", help="add class-balanced versions of the ML baselines")
+    ap.add_argument("--imbalance", action="store_true",
+                    help="add matched CW-RVFL controls and imbalance-specific competitors (under-sampling, SMOTE)")
     ap.add_argument("--models", default=None, help="comma-separated subset")
     ap.add_argument("--only", default=None, help="comma-separated dataset names (run a subset, e.g. one CI job)")
     ap.add_argument("--report-only", action="store_true", help="skip training; only rebuild the report from main_results.csv")
@@ -373,9 +430,10 @@ def main():
     n_splits, n_repeats, inner_splits, n_iter, max_ds = MODES[a.mode]
     out = Path(a.out or ("results/main" if a.mode == "cv10" else f"results/{a.mode}"))
     out.mkdir(parents=True, exist_ok=True)
-    all_models = {**RVFL_MODELS, **ABLATION_MODELS, **CANDIDATE_MODELS}
+    all_models = {**RVFL_MODELS, **ABLATION_MODELS, **CANDIDATE_MODELS, **CONTROL_MODELS}
     models = (ML_BASELINES + COMPETITORS + list(RVFL_MODELS) + (list(ABLATION_MODELS) if a.ablations else [])
-              + (list(CANDIDATE_MODELS) if a.candidate else []) + (ML_BALANCED if a.balanced else []))
+              + (list(CANDIDATE_MODELS) if a.candidate else []) + (ML_BALANCED if a.balanced else [])
+              + (list(CONTROL_MODELS) + IMB_COMPETITORS if a.imbalance else []))
     if a.models:
         models = [m for m in a.models.split(",") if m]
 
