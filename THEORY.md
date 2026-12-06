@@ -122,11 +122,22 @@ $n_+ = 9$ and $k = 3$, that is a third of the minority evidence.
 selection with the per-dataset oracle. Gate criterion C3 requires LOO to be significantly better than 3-fold
 selection, not significantly worse than 10-fold selection, and at least 5 times faster than 10-fold selection.
 
+**Empirical status (pre-registered gate, GitHub run 47511951101, 49 datasets).** On test G-mean, LOO selection
+was ahead of 3-fold CV selection by +0.88 pp (26 wins, 20 losses, p = 0.21) and of 10-fold CV selection by
++0.70 pp (27/18, p = 0.17). Neither difference is significant, so criterion C3(a) **failed**. LOO selection was
+**84x faster** than 10-fold CV selection (0.06 s vs 4.9 s per selection) and its regret to the per-dataset oracle
+was the smallest (2.4 pp vs 3.3 / 3.2 pp). Propositions 5(a)–(c) therefore show up as a consistent but small
+accuracy advantage that is *not* statistically established. The supported empirical claim is
+**equal-or-better selection quality at about two orders of magnitude lower cost**, and the paper states it that way.
+After seeing this result the authors chose to run the full study anyway. This post-hoc decision and the failed
+C3(a) are reported in the paper (`results/gate_runs/`).
+
 ---
 
 ## What is claimed as new
 
-1. **An imbalance-specific exact LOO criterion for RVFL networks.** The criterion is the pooled G-mean of the
+1. **An imbalance-specific exact LOO criterion for RVFL networks** (supported claim: as accurate as k-fold
+   selection, about 84x cheaper; the accuracy advantage is not significant). The criterion is the pooled G-mean of the
    closed-form LOO outputs, with the G-mean-optimal decision offset computed exactly from the same outputs
    (Propositions 1 and 4). It selects the ridge constant, the class-cost exponent and the threshold jointly
    inside the model, without resampling either class.

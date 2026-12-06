@@ -149,6 +149,11 @@ def main(root="results"):
         noise_study(load(root / "all_noise" / "main_results.csv"), lines)
     if (root / "application_proposed" / "main_results.csv").exists():
         application(load(root / "application_proposed" / "main_results.csv"), lines)
+    gate = root / "gate" / "GATE.md"
+    if gate.exists():
+        lines += ["\n## Pre-registered novelty gate (reported as run; the full study was started after C3(a) failed, "
+                  "with the LOO claim restricted to 'equal accuracy at much lower cost')\n",
+                  gate.read_text(encoding="utf-8").replace("# ", "### ", 1)]
     if (root / "loo_study" / "REPORT.md").exists():
         lines += ["\n" + (root / "loo_study" / "REPORT.md").read_text(encoding="utf-8").replace("# ", "## ", 1)]
     (root / "PAPER_RESULTS.md").write_text("\n".join(lines), encoding="utf-8")
