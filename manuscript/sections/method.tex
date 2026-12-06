@@ -47,8 +47,10 @@ w_i=\frac{R_{y_i}^{\alpha}}{\frac1N\sum_k R_{y_k}^{\alpha}},\qquad \Omega=\diag(
 The normalisation by the mean only rescales the ridge constant. $\alpha=0$ gives the unweighted RVFL, $\alpha=1$ the
 inverse-frequency weighting of the weighted ELM~\cite{zong2013welm}. The output weights solve
 \begin{equation}
-\B(\lambda,\alpha)=\argmin_{\B}\ \tfrac12\|\B\|_F^2+\tfrac{\lambda}{2}\sum_{i=1}^{N}w_i\big\|\B^{\top}\bh_i-\bt_i\big\|^2
-=\big(I_P+\lambda G\big)^{-1}\lambda H^{\top}\Omega T,\qquad G=H^{\top}\Omega H,
+\begin{aligned}
+\B(\lambda,\alpha)&=\argmin_{\B}\ \tfrac12\|\B\|_F^2+\tfrac{\lambda}{2}\sum_{i=1}^{N}w_i\big\|\B^{\top}\bh_i-\bt_i\big\|^2\\
+&=\big(I_P+\lambda G\big)^{-1}\lambda H^{\top}\Omega T,\qquad G=H^{\top}\Omega H,
+\end{aligned}
 \label{eq:ridge}
 \end{equation}
 where $\lambda>0$ weights the data term (a larger $\lambda$ means less regularisation). The objective is strictly
@@ -79,9 +81,11 @@ For a binary problem, the LOO minority score of sample $i$ is
 $m_i=f_{-i,c_{\min}}-\max_{c\neq c_{\min}}f_{-i,c}$, and the rule ``predict the minority class iff $m>\tau$'' has the
 pooled LOO G-mean
 \begin{equation}
-\gm(\tau)=\sqrt{\mathrm{TPR}(\tau)\,\mathrm{TNR}(\tau)},\qquad
-\mathrm{TPR}(\tau)=\frac{|\{i:y_i=c_{\min},\,m_i>\tau\}|}{N_{c_{\min}}},\quad
+\begin{gathered}
+\gm(\tau)=\sqrt{\mathrm{TPR}(\tau)\,\mathrm{TNR}(\tau)},\\
+\mathrm{TPR}(\tau)=\frac{|\{i:y_i=c_{\min},\,m_i>\tau\}|}{N_{c_{\min}}},\qquad
 \mathrm{TNR}(\tau)=\frac{|\{i:y_i\ne c_{\min},\,m_i\le\tau\}|}{N-N_{c_{\min}}}.
+\end{gathered}
 \label{eq:gmean}
 \end{equation}
 Its maximiser $\tau^{\star}$ is found exactly by one sort of the scores (Proposition~\ref{prop:threshold}). The

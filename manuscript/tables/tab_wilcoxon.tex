@@ -2,8 +2,8 @@
 \centering
 \caption{CS-LOO-RVFL against each competing model over the 49 datasets: mean difference in percentage points (CS-LOO-RVFL minus competitor) and, in parentheses, wins/ties/losses. $^{*}$: significant after Holm correction over the 19 competitors (two-sided Wilcoxon signed-rank test, $\alpha=0.05$).}
 \label{tab:wilcoxon}
-\scriptsize
 \setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lrrrrr}
 \toprule
 Competitor & G-mean & BAcc & ROC-AUC & PR-AUC & F$_1$ \\
@@ -28,5 +28,5 @@ CW-RVFL & +0.95$^{*}$ {\scriptsize(34/0/15)} & +0.84$^{*}$ {\scriptsize(36/0/13)
 RBF-SVM (bal.) & +0.82 {\scriptsize(30/0/19)} & +0.51 {\scriptsize(31/0/18)} & +0.26 {\scriptsize(32/1/16)} & +0.80 {\scriptsize(32/1/16)} & +1.35 {\scriptsize(30/0/19)} \\
 AIG-IFRVFL & +0.38 {\scriptsize(30/0/19)} & +0.38 {\scriptsize(33/0/16)} & +0.27 {\scriptsize(34/3/12)} & +0.90$^{*}$ {\scriptsize(38/3/8)} & +2.72 {\scriptsize(31/0/18)} \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}

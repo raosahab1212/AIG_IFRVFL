@@ -58,7 +58,7 @@ Bayes rule, and for $\alpha>1$ it favours the minority class beyond the balanced
 Conditionally on $\boldsymbol{x}$, $\sum_c\pi_c^{-\alpha}p(c\mid\boldsymbol{x})\|\boldsymbol{f}-\boldsymbol{e}_c\|^2$
 is minimised by the weighted mean of the one-hot vectors $\boldsymbol{e}_c$, which is $f^{\star}(\boldsymbol{x})$.
 For $\alpha=1$, $p(c\mid\boldsymbol{x})/\pi_c=p(\boldsymbol{x}\mid c)/p(\boldsymbol{x})$. The balanced accuracy equals
-$\frac1C\int\sum_c\mathbb{1}[\hat y(\boldsymbol{x})=c]\,p(\boldsymbol{x}\mid c)\,d\boldsymbol{x}$ and is maximised
+$\frac1C\int\sum_c\mathbf{1}[\hat y(\boldsymbol{x})=c]\,p(\boldsymbol{x}\mid c)\,d\boldsymbol{x}$ and is maximised
 pointwise by $\hat y(\boldsymbol{x})=\argmax_cp(\boldsymbol{x}\mid c)$. \qed
 \end{pf}
 
@@ -92,8 +92,8 @@ whereas the LOO estimate is a deterministic function of $\mathcal{D}$.
 \item[(b)] If the per-fold G-means are averaged, as in common software, then
 \begin{equation}
 \frac1k\sum_{j=1}^{k}\sqrt{\mathrm{TPR}_j\,\mathrm{TNR}_j}\ \le\ \sqrt{\overline{\mathrm{TPR}}\ \overline{\mathrm{TNR}}},
-\qquad \overline{\mathrm{TPR}}=\frac1k\sum_j\mathrm{TPR}_j,\ \overline{\mathrm{TNR}}=\frac1k\sum_j\mathrm{TNR}_j,
 \end{equation}
+where $\overline{\mathrm{TPR}}$ and $\overline{\mathrm{TNR}}$ are the means of the fold recalls,
 with equality iff the vectors $(\mathrm{TPR}_j)_j$ and $(\mathrm{TNR}_j)_j$ are proportional. For stratified folds
 the right-hand side is (up to rounding of the fold sizes) the G-mean of the pooled predictions.
 \item[(c)] Each LOO surrogate is trained on $N-1$ samples, among them at least $N_{c_{\min}}-1$ minority samples; each

@@ -2,9 +2,9 @@
 \centering
 \caption{Ablations: CS-LOO-RVFL minus the variant with one ingredient changed (percentage points; positive: the ingredient helps), wins/ties/losses over the 49 datasets. $^{*}$: significant after Holm correction over the six ablations (Wilcoxon, $\alpha=0.05$).}
 \label{tab:ablation}
-\scriptsize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{p{4.2cm}rrrrr}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrr}
 \toprule
 Variant & G-mean & BAcc & ROC-AUC & PR-AUC & F$_1$ \\
 \midrule
@@ -15,5 +15,5 @@ $\alpha=1$ fixed (inverse frequency) & +0.10 {\scriptsize(26/1/22)} & +0.19 {\sc
 $\alpha=0$; imbalance handled by the threshold & +0.20 {\scriptsize(28/2/19)} & +0.26 {\scriptsize(29/2/18)} & +0.12 {\scriptsize(27/2/20)} & +0.14 {\scriptsize(24/2/23)} & +2.44$^{*}$ {\scriptsize(31/2/16)} \\
 granular-ball IF trust weights added & +0.13 {\scriptsize(23/3/23)} & +0.04 {\scriptsize(21/3/25)} & -0.03 {\scriptsize(25/3/21)} & +0.08 {\scriptsize(24/3/22)} & +0.27 {\scriptsize(23/3/23)} \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
