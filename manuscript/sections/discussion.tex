@@ -17,7 +17,7 @@ The theory of Section~\ref{sec:theory} predicts that pooled LOO selection avoids
 fold-averaging bias of $k$-fold selection and uses more of the minority evidence. The experiments confirm the
 direction but not, for the G-mean itself, the significance: in the controlled study LOO selection was ahead of 3-fold
 and 10-fold selection on 26 and 27 of 49 datasets with a smaller regret to the oracle, but the differences were not
-significant, and our pre-registered criterion C3(a) failed. Inside the full model, replacing the LOO selection by a
+significant, and our pre-specified criterion C3(a) failed. Inside the full model, replacing the LOO selection by a
 3-fold search left the G-mean unchanged but lowered the ROC-AUC, the PR-AUC and the F-measure significantly. A
 plausible reading is that both rules find operating points of similar balance, but the LOO rule picks the
 regularisation more consistently across the five networks of the ensemble, which improves the ranking of the
@@ -43,7 +43,7 @@ granular weights of AIG-IFRVFL do, helps at high noise rates. Combining both ide
 and at a large computational price; a cheaper trust weighting that also uses the eigen-path is a natural next step.
 
 \subsection{Limitations and threats to validity}
-\emph{Pre-registration.} The full study was run after one of the pre-registered criteria had failed
+\emph{Pre-specification.} The full study was run after one of the pre-specified criteria had failed
 (Section~\ref{sec:gateresult}); the claims about the LOO selection have been restricted accordingly, and all other
 claims rest on the full study, whose folds, models and tests were fixed in advance.
 \emph{Scope.} All tasks are binary with at most 6,435 samples and 72 features (450 in the case study). For much larger
