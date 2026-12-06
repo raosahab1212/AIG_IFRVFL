@@ -42,6 +42,29 @@ jobs:
           m = re.search(r"Output written on main.pdf \((\d+) pages", log)
           print("pages:", m.group(1) if m else "?")
           PY
+      - name: Submission source (only the files the manuscript uses, plus the compiled bibliography)
+        run: |
+          set -e
+          cd manuscript
+          S=../submission
+          rm -rf $S && mkdir -p $S/sections $S/tables $S/figures
+          cp main.tex main.bbl refs.bib highlights.tex $S/
+          cp sections/*.tex $S/sections/
+          grep -ho 'input{tables/[^}]*}' main.tex sections/*.tex | sed 's/input{\(.*\)}/\1.tex/' | sort -u | xargs -I{} cp {} $S/{}
+          grep -ho 'includegraphics[^{]*{[^}]*}' main.tex sections/*.tex | sed 's/.*{\(.*\)}/\1/' | sort -u | xargs -I{} cp {} $S/{}
+      - name: Check that the submission source compiles on its own
+        uses: xu-cheng/latex-action@v3
+        with:
+          working_directory: submission
+          root_file: main.tex
+          pre_compile: cp "$(kpsewhich elsarticle.cls)" "$(kpsewhich elsarticle-num.bst)" .
+      - name: Zip the submission source
+        run: |
+          cd submission
+          grep -E "Output written|undefined" main.log | head -5
+          rm -f main.pdf main.aux main.log main.out main.blg main.fls main.fdb_latexmk main.spl
+          zip -r -q ../CS-LOO-RVFL_manuscript_source.zip .
+          cd .. && unzip -l CS-LOO-RVFL_manuscript_source.zip
       - uses: actions/upload-artifact@v4
         with:
           name: manuscript
@@ -49,6 +72,7 @@ jobs:
             manuscript/main.pdf
             manuscript/highlights.pdf
             manuscript/main.log
+            CS-LOO-RVFL_manuscript_source.zip
       - name: Commit the PDF to the branch
         run: |
           # commits are attributed to the repository owner (the only contributor of this repository)
