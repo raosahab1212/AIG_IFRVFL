@@ -57,11 +57,14 @@ AIG-IFRVFL (earlier version) & class rarity $\times$ LOO-trusted granular IF tri
 For least-squares models the LOO residuals follow from the hat matrix without refitting, as in the PRESS
 statistic~\cite{allen1974press}; generalised cross-validation~\cite{golub1979gcv} is a rotation-invariant version used
 to choose ridge parameters. Cawley and Talbot~\cite{cawley2004loo} derived fast exact LOO cross-validation for
-(weighted) least-squares SVMs. In the ELM literature, OP-ELM~\cite{miche2010opelm} and TROP-ELM~\cite{miche2011tropelm}
+sparse least-squares SVMs. In the ELM literature, OP-ELM~\cite{miche2010opelm} and TROP-ELM~\cite{miche2011tropelm}
 use the PRESS statistic to prune hidden neurons and to choose a Tikhonov parameter, and the efficient LOO regularised
-ELM of Shao and Er~\cite{shao2016eloo} updates the LOO error for every regularisation parameter to select it
-automatically. These methods minimise a squared LOO error and treat the classes symmetrically. The class costs of
+ELM of Shao and Er~\cite{shao2016eloo} uses the singular value decomposition to update the LOO error for every
+regularisation parameter and select it automatically. These methods select by an overall LOO error and treat the
+classes symmetrically. For imbalanced data, Hong et al.~\cite{hong2007kernel} built a weighted least-squares kernel
+classifier whose terms are selected by the maximal LOO area under the ROC curve, and adaptive decision thresholds have
+been proposed for ELMs on imbalanced multi-label data~\cite{gao2020adtelm}. The class costs of
 weighted ELMs are usually fixed to inverse class frequencies~\cite{zong2013welm} or tuned with the other
-hyper-parameters by $k$-fold cross-validation, and the decision threshold is rarely tuned at all. To the best of our knowledge, no RVFL or ELM method selects the class cost and the
+hyper-parameters by $k$-fold cross-validation. To the best of our knowledge, no RVFL or ELM method selects the class cost and the
 decision threshold jointly with the ridge constant by an exact LOO estimate of the G-mean, and no study has measured
 how such a selection compares with $k$-fold selection when the minority class is small.

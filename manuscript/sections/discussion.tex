@@ -25,10 +25,11 @@ minority samples. What the LOO selection delivers unambiguously is cost: 19 to 8
 is what makes it affordable to tune the class cost and the threshold of every ensemble member.
 
 \subsection{Operating point versus ranking}
-The models that lead in G-mean and BAcc (CS-LOO-RVFL, the balanced random forest, EasyEnsemble) are not those that
-lead in ROC-AUC, PR-AUC and F-measure (CatBoost, Extra Trees). The first group is optimised for a balanced decision;
-the second ranks the minority samples well and keeps a more conservative operating point, which the precision-based
-F-measure and PR-AUC reward. Practitioners who need a single balanced decision rule get it from CS-LOO-RVFL in one
+G-mean and BAcc reward a balanced decision, ROC-AUC and PR-AUC the ranking of the minority samples, and the F-measure
+and PR-AUC also precision. CS-LOO-RVFL leads in G-mean and has the highest mean BAcc, whereas CatBoost and Extra Trees lead
+in the second group; like CS-LOO-RVFL, the balanced random forest and EasyEnsemble rank better in G-mean than in PR-AUC. The
+boosted and randomised trees rank the minority samples well and keep a more conservative operating point (CatBoost
+has 90.28\% accuracy against 88.15\% for CS-LOO-RVFL), which the precision-based metrics reward. Practitioners who need a single balanced decision rule get it from CS-LOO-RVFL in one
 closed-form fit; those who need a well-ranked score, for example to set their own threshold later, are better served
 by a class-weighted tree ensemble. On the two real-world applications, both small or high-dimensional tabular
 problems, the best tree ensemble was ahead in every metric, while CS-LOO-RVFL was the best model of the RVFL family on
@@ -39,7 +40,8 @@ Under minority-only noise, which removes positives, CS-LOO-RVFL kept the highest
 rate, and its G-mean dropped by less than one point at 20\% noise, presumably because the class cost and the
 threshold are re-selected on the noisy training data and compensate for the smaller minority class. Under random noise, which mainly adds false positives, models that
 amplify the minority class suffer most, and down-weighting samples that the model contradicts, as the LOO-trusted
-granular weights of AIG-IFRVFL do, helps at high noise rates. Combining both ideas recovered only part of the gain,
+granular weights of AIG-IFRVFL do, is a plausible reason why that model is ahead at high noise rates (it also differs
+in its tuning and has no ensemble). Adding the weighting to CS-LOO-RVFL recovered only part of the gain,
 and at a large computational price; a cheaper trust weighting that also uses the eigen-path is a natural next step.
 
 \subsection{Limitations and threats to validity}

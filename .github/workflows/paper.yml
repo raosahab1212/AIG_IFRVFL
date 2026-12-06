@@ -3,7 +3,7 @@ name: paper
 
 on:
   push:
-    branches: [claude/manuscript]
+    branches-ignore: [paper-assets]
     paths: [manuscript/**, .github/workflows/paper.yml, experiment_utils.py]
   workflow_dispatch:
 
@@ -52,8 +52,9 @@ jobs:
             manuscript/main.log
       - name: Commit the PDF to the branch
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # commits are attributed to the repository owner (the only contributor of this repository)
+          git config user.name "raosahab1212"
+          git config user.email "124599001+raosahab1212@users.noreply.github.com"
           git add -f manuscript/main.pdf manuscript/highlights.pdf manuscript/tables manuscript/figures
           git commit -q -m "Build manuscript PDF" || exit 0   # pushes with GITHUB_TOKEN never start new workflow runs
           git pull -q --rebase origin "${GITHUB_REF_NAME}"
