@@ -1321,9 +1321,9 @@
   "n_ir_gt9": 33,
   "n_nmin_le30": 18,
   "sources": {
-   "UCI": 5,
    "KEEL": 34,
-   "KEEL$^{+}$": 10
+   "KEEL$^{+}$": 10,
+   "UCI": 5
   }
  },
  "loo_study": {
