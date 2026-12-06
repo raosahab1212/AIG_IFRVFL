@@ -255,6 +255,86 @@ def test_competitors_fit_and_scores():
         assert (m.predict(X) == y).mean() > 0.8
 
 
+def test_cs_loo_selection_is_exact_leave_one_out():
+    """CS-LOO-RVFL: the LOO G-mean used for selection equals the G-mean of brute-force refits without each sample,
+    and the selected (lam, alpha) maximises it over the grid."""
+    from aig_ifrvfl import LOO_LAMBDAS
+    X, y = data(n=120, ir=5.0, seed=4)
+    m = make_variant("CS-LOO-RVFL", threshold="argmax", hidden_units=30, random_state=2).fit(X, y)
+    assert m.lam_ in LOO_LAMBDAS and m.alpha_ in (0.5, 1.0, 2.0)
+    best = max(sc for _, _, sc in m.loo_path_)
+    assert np.isclose(next(sc for a, l, sc in m.loo_path_ if a == m.alpha_ and l == m.lam_), best)
+    yi = np.unique(y, return_inverse=True)[1]
+    pred = np.empty(len(y), dtype=int)
+    for i in range(len(y)):
+        w = m.w_.copy(); w[i] = 0.0                         # removing sample i with the other weights fixed
+        B, _ = m._solve(m.H_, w, m.T_, m.lam_)
+        pred[i] = np.argmax(m.H_[i] @ B)
+    rec = [(pred[yi == c] == c).mean() for c in range(2)]
+    _, cf = m._solve(m.H_, m.w_, m.T_, m.lam_)
+    assert np.isclose(m._loo_criterion(yi, cf), np.sqrt(rec[0] * rec[1]), atol=1e-12)
+
+
+def test_eigen_path_equals_cholesky_loo():
+    """Proposition 2: the LOO outputs of the whole lam path from one eigendecomposition equal the per-lam
+    Cholesky LOO outputs, and the CS-LOO selection made with the path equals the per-lam selection."""
+    from aig_ifrvfl import LOO_LAMBDAS
+    X, y = data(n=300, ir=6.0, seed=7)
+    m = make_variant("CS-LOO-RVFL", hidden_units=60, random_state=3).fit(X, y)
+    chosen = (m.alpha_, m.lam_)
+    lams = (1e-3,) + tuple(LOO_LAMBDAS) + (1e3,)
+    for lam, F_path in m.loo_path(m.H_, m.w_, m.T_, lams):
+        B, cf = m._solve(m.H_, m.w_, m.T_, lam)
+        m.Beta_, m.lam_ = B, lam
+        assert np.allclose(F_path, m._loo_outputs(m.H_, m.w_, m.T_, cf), atol=1e-7), lam
+    yi = np.unique(y, return_inverse=True)[1]
+    best = None
+    for a in (0.5, 1.0, 2.0):
+        for lam in LOO_LAMBDAS:
+            r = make_variant("CS-LOO-RVFL", hidden_units=60, random_state=3, loo_select=None, alpha_grid=None,
+                             alpha=a, lam=lam).fit(X, y)
+            _, cf = r._solve(r.H_, r.w_, r.T_, lam)
+            sc = r._loo_criterion(yi, cf)
+            if best is None or sc > best[0] + 1e-12:
+                best = (sc, a, lam)
+    assert chosen == (best[1], best[2]), (chosen, best)
+
+
+def test_cs_loo_rvfl_and_ablation_specs():
+    """The proposed ensemble and every ablation entry build a pipeline whose search space matches its parameters."""
+    from aig_ifrvfl import SeedEnsemble, make_cs_loo_rvfl
+    from run_experiments import PROPOSED, PROPOSED_MODELS, build_model
+    X, y = data(n=200)
+    ens = make_cs_loo_rvfl(n_ensemble=3, hidden_units=40, random_state=5).fit(X, y)
+    assert isinstance(ens, SeedEnsemble) and len(ens.estimators_) == 3
+    assert (ens.predict(X) == y).mean() > 0.7
+    for name in PROPOSED_MODELS:
+        est, space = build_model(name, 0, PROPOSED_MODELS)
+        valid = est.get_params(deep=True)
+        assert all(k in valid for k in space), (name, [k for k in space if k not in valid])
+    est, space = build_model(PROPOSED, 0, PROPOSED_MODELS)
+    est.set_params(**{k: v[0] for k, v in space.items()}).fit(X, y)
+    assert len(est[-1].estimators_) == 5
+
+
+def test_safe_rusboost_falls_back():
+    from run_experiments import build_model
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(120, 4)); y = np.r_[np.zeros(114, int), np.ones(6, int)]
+    est, _ = build_model("RUSBoost", 0, {})
+    est.set_params(clf__estimator__max_depth=1, clf__n_estimators=20).fit(X, y)
+    assert set(est.predict(X)) <= {0, 1}
+
+
+def test_case_study_data_loads():
+    """TYLCV case-study files: 450 descriptors aligned with the FASTA sequences, labels from the FASTA headers."""
+    from run_case_study import load
+    X_tr, y_tr, X_te, y_te, classes = load()
+    assert X_tr.shape == (1896, 450) and X_te.shape == (474, 450)
+    assert list(np.bincount(y_tr)) == [1706, 190] and list(np.bincount(y_te)) == [439, 35]
+    assert np.isfinite(X_tr).all() and np.isfinite(X_te).all()
+
+
 if __name__ == "__main__":
     import sys
     fails = 0
