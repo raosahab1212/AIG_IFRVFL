@@ -130,7 +130,7 @@ was the smallest (2.4 pp vs 3.3 / 3.2 pp). Propositions 5(a)–(c) therefore sho
 accuracy advantage that is *not* statistically established. The supported empirical claim is
 **equal-or-better selection quality at about two orders of magnitude lower cost**, and the paper states it that way.
 After seeing this result the authors chose to run the full study anyway. This post-hoc decision and the failed
-C3(a) are reported in the paper (`results/gate_runs/`).
+C3(a) are reported in the paper (`manuscript/data/gate/`).
 
 ---
 

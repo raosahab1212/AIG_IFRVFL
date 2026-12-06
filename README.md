@@ -18,7 +18,7 @@ If you use this code, please cite the paper (the citation will be updated after 
    weighted ridge fit follow from the hat-matrix diagonal without refitting.  The ridge constant `lam`, the
    class-cost exponent `alpha in {0.5, 1, 2}` and the decision threshold on the minority score are chosen inside
    the model by the exact LOO G-mean, i.e. an N-fold validation for the price of one factorisation per setting.
-   This replaces noisy k-fold tuning, which is unreliable when the minority class has only a few samples.
+   It matches k-fold selection in G-mean at a fraction of its cost and improves the threshold-free metrics.
 3. **Seed ensemble.** Five such self-tuned networks with different random hidden layers are averaged.
 
 The mathematical results (exact weighted LOO, the eigen-path for the whole lam path, the population target of the class cost, exact threshold, and why LOO selection beats k-fold selection with few minority samples) are stated and proved in [`THEORY.md`](THEORY.md).
@@ -74,12 +74,15 @@ hidden nodes, `n_max` and the temperature are tuned inside the training folds (s
 
 ## Reproducing the experiments
 
-**On GitHub Actions (recommended).** Actions tab -> `experiments` -> Run workflow. `mode = cv10x5` (the paper:
-5 x stratified 10-fold CV) runs the main study (one job per dataset and repeat), the label-noise study (one job per
-dataset and noise level), the LOO study and the heart-failure application; `cv10` is a single 10-fold CV and
-`quick` a smoke test on 4 datasets. `datasets = all` uses the 34 core KEEL datasets plus 15 larger / harder ones
-(`core` = the 34 only). Entering model names in `models` runs only those models in the main study. The run's
-`results` artifact contains every merged result and `PAPER_RESULTS.md` (tables and statistical tests).
+**On GitHub Actions (recommended).** Actions tab -> `experiments` -> Run workflow. `mode = paper` runs the gated
+study: stage 1 runs the unit tests, the first repetition of the 5 x stratified 10-fold main study and the LOO study,
+and evaluates the pre-registered criteria (`novelty_gate.py`); stage 2 (only if the gate passes, or with `force`)
+runs the other four repetitions, the label-noise study, the heart-failure application and the TYLCV case study,
+and merges everything. `quick` is a smoke test on 4 datasets. `datasets = all` uses the 34 core KEEL datasets plus
+15 larger / harder KEEL and UCI ones (`core` = the 34 only); `gate_run_id` reuses stage 1 of an earlier run;
+`studies = case-study` runs only the case study. The run's `results` artifact contains every merged result and
+`PAPER_RESULTS.md` (tables and statistical tests). The `paper` workflow rebuilds the tables, figures and PDF of
+the manuscript from `manuscript/data/`.
 
 **On one machine.**
 
@@ -92,13 +95,13 @@ python run_experiments.py --mode cv10x5 --models "CS-LOO-RVFL,CS-LOO - ensemble,
 python run_noise.py --models "CS-LOO-RVFL,..." --noise 0,0.05,0.1,0.2 --schemes random,minority --out results/all_noise
 python run_loo_study.py                  # LOO selection vs k-fold CV vs oracle; ensemble size -> results/loo_study/
 python run_application.py --candidate --balanced --out results/application_proposed
+python run_case_study.py --models "CS-LOO-RVFL,..."   # TYLCV case study -> results/case_study/
 python analyze_results.py results        # -> results/PAPER_RESULTS.md
 ```
 
 The model lists of the paper are `MAIN_MODELS` and `NOISE_MODELS` in `.github/workflows/experiments.yml`.
-`run_full_offline.bat` runs all experiments of the proposed model without internet access (see `RUN_OFFLINE.md`).
-Every script accepts `--mode quick` for a short smoke test; `run_experiments.py` and `run_noise.py` also accept
-`--only <datasets>` for a subset. Runs are check-pointed per dataset and resume when restarted.
+`run_experiments.py` and `run_noise.py` accept `--mode quick` for a short smoke test and `--only <datasets>` for a
+subset. Runs are check-pointed per dataset and resume when restarted.
 
 Protocol: stratified 10-fold cross-validation with min-max normalised features; inside every training fold, each
 model is tuned by a stratified 3-fold random search with 20 configurations, selected by G-mean. Imputation,
@@ -118,9 +121,10 @@ of the decision; reports label it **BAcc**. The threshold-free ranking metric is
 
 ## Results
 
-The `results/` folder contains the raw per-fold results (`main_results.csv`) of every study, summary tables,
-statistical tests (Friedman, Iman-Davenport, Nemenyi, Wilcoxon-Holm, win/tie/loss), figures and a `REPORT.md` for
-each study. `compare_proposed.py` writes the paired comparison of the proposed model with every other model.
+`manuscript/data/` holds the merged results of the GitHub Actions runs used in the paper: raw per-fold results
+(`main_results.csv.gz`, `loo_study.csv`), summary tables, statistical tests (Friedman, Iman-Davenport, Nemenyi,
+Wilcoxon-Holm, win/tie/loss), the gate decision and a `REPORT.md` per study; `PAPER_RESULTS.md` summarises the full
+study.
 
 ## Files
 
@@ -129,22 +133,22 @@ each study. `compare_proposed.py` writes the paired comparison of the proposed m
 | `aig_ifrvfl.py` | Models: CS-LOO-RVFL (exact-LOO self-tuning, seed ensemble) and the earlier granular-ball AIG-IFRVFL |
 | `competitors.py` | Re-implementations of GB-RVFL, IF-RVFL and GE-IFRVFL-CIL |
 | `experiment_utils.py` | KEEL loader, metrics, Friedman / Nemenyi / Wilcoxon-Holm tests |
-| `run_experiments.py` | Main cross-validation comparison, ablations and candidate variants |
+| `run_experiments.py` | Main cross-validation comparison and ablations |
 | `run_noise.py` | Label-noise robustness study (random and minority-only flips) |
 | `run_loo_study.py` | LOO selection vs k-fold CV vs oracle, selection cost, ensemble size |
-| `run_case_study.py` | Real-world case study: TYLCV virulence (DeepTYLCV data, `data_case_study/`), 5 x 10-fold CV and independent test set, same protocol |
-| `analyze_results.py` | Paper tables and statistical tests from a merged run (`PAPER_RESULTS.md`) |
-| `download_extra.py` | Downloads the 15 additional KEEL and UCI imbalanced datasets |
-| `run_sensitivity.py` | Ball-parameter study of the earlier model |
 | `run_application.py` | Cardiovascular application (heart-failure mortality) |
-| `compare_proposed.py` | Paired comparison of the proposed model with all other models |
+| `run_case_study.py` | Real-world case study: TYLCV virulence (DeepTYLCV data, `data_case_study/`), 5 x 10-fold CV and independent test set, same protocol |
+| `novelty_gate.py` | Pre-registered evaluation gate (criteria C1, C2, C3, M) |
 | `merge_results.py` | Merges the per-dataset results of a split (GitHub Actions) run |
-| `make_figures.py` | Figures from a results folder |
+| `analyze_results.py` | Paper tables and statistical tests from a merged run (`PAPER_RESULTS.md`) |
+| `make_paper_figures.py`, `make_figures.py` | Figures of a merged run |
 | `download_keel.py` | Downloads the 34 KEEL datasets and the heart-failure dataset |
-| `test_aig_ifrvfl.py` | Unit tests |
-| `.github/workflows/` | `experiments.yml` (full experiments), `tests.yml` (unit tests on every push) |
-| `run_full_offline.bat`, `prepare_offline.bat` | Offline pipeline (see `RUN_OFFLINE.md`) |
-| `results/` | Raw results, tables, statistical tests and figures |
+| `download_extra.py` | Downloads the 15 additional KEEL and UCI imbalanced datasets |
+| `test_aig_ifrvfl.py` | Unit tests (including exact LOO and eigen-path against brute-force refits) |
+| `THEORY.md` | Propositions and proofs |
+| `data_case_study/` | TYLCV descriptors and sequences of the case study |
+| `manuscript/` | Elsevier manuscript, its tables and figures, and the results it is built from (`manuscript/data/`) |
+| `.github/workflows/` | `experiments.yml` (gated experiments), `tests.yml` (unit tests), `paper.yml` (builds the manuscript PDF) |
 
 ## Remarks
 

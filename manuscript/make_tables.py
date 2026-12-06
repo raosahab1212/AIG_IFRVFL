@@ -3,7 +3,7 @@ LaTeX tables and key numbers of the manuscript, computed from the merged results
 
     python manuscript/make_tables.py        # -> manuscript/tables/*.tex and manuscript/tables/keyfacts.json
 
-Every number in the tables comes from the per-fold results of the GitHub Actions runs (data/README.md): per-dataset
+Every number in the tables comes from the per-fold results of the GitHub Actions runs (manuscript/README.md): per-dataset
 means over all outer folds and repeats, average ranks, Friedman / Iman-Davenport, Nemenyi CD, Wilcoxon signed-rank
 with Holm correction (experiment_utils.py, the same code as the experiment reports).
 """

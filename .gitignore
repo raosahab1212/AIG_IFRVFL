@@ -8,7 +8,7 @@ paper/
 
 wheels/
 logs/
-results/*_quick/
+results/
 
 # manuscript inputs (results of the GitHub Actions runs) are versioned
 !manuscript/data/

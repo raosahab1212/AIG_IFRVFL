@@ -10,7 +10,7 @@ concatenated.  Written (all under [results dir], default "results"):
     proposed, main                main study split into the proposed models and all other models
     noise_proposed, noise         random-flip noise split the same way
     noise_minority                minority-only noise, all models
-The split folders are the inputs of compare_proposed.py.
+The split folders are the inputs of the report steps of the workflow.
 """
 from __future__ import annotations
 

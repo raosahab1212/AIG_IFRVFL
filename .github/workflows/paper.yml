@@ -3,7 +3,6 @@ name: paper
 
 on:
   push:
-    branches-ignore: [paper-assets]
     paths: [manuscript/**, .github/workflows/paper.yml, experiment_utils.py]
   workflow_dispatch:
 

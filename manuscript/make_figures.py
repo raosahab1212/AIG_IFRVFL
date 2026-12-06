@@ -38,7 +38,6 @@ axes[0].plot([], [], color=MUTED, lw=0.9, label="other models (11)")
 fig.legend(loc="lower center", ncol=5, fontsize=8, bbox_to_anchor=(0.5, -0.04))
 fig.tight_layout(rect=(0, 0.07, 1, 1))
 fig.savefig(ROOT / "figures" / "fig_noise.pdf", bbox_inches="tight")
-fig.savefig(ROOT / "figures" / "fig_noise.png", dpi=150, bbox_inches="tight")
 print("figure: fig_noise")
 
 # --- per-dataset gain over the competitor with the best average G-mean rank (balanced random forest)
@@ -66,7 +65,6 @@ ax.set_ylabel("G-mean difference (points)")
 ax.legend(fontsize=8, loc="upper left")
 fig.tight_layout()
 fig.savefig(ROOT / "figures" / "fig_ir.pdf", bbox_inches="tight")
-fig.savefig(ROOT / "figures" / "fig_ir.png", dpi=150, bbox_inches="tight")
 print("figure: fig_ir", int(pos.sum()), int(neg.sum()))
 
 # --- shared display names
