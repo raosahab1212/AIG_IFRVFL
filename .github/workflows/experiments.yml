@@ -202,7 +202,8 @@ jobs:
   # ------------------------------------------------------------------ stage 2: full study (gated)
   full-main:
     needs: [setup, gate]
-    if: inputs.studies == 'all' && (needs.gate.outputs.pass == 'true' || inputs.force || needs.setup.outputs.quick == 'true')
+    # always(): stage 1 may be skipped on purpose (gate_run_id); without it a skipped ancestor skips this job
+    if: always() && needs.gate.result == 'success' && inputs.studies == 'all' && (needs.gate.outputs.pass == 'true' || inputs.force || needs.setup.outputs.quick == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -233,7 +234,8 @@ jobs:
 
   noise:
     needs: [setup, gate]
-    if: inputs.studies == 'all' && (needs.gate.outputs.pass == 'true' || inputs.force || needs.setup.outputs.quick == 'true')
+    # always(): stage 1 may be skipped on purpose (gate_run_id); without it a skipped ancestor skips this job
+    if: always() && needs.gate.result == 'success' && inputs.studies == 'all' && (needs.gate.outputs.pass == 'true' || inputs.force || needs.setup.outputs.quick == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -265,7 +267,8 @@ jobs:
 
   application:
     needs: [setup, gate]
-    if: inputs.studies == 'all' && (needs.gate.outputs.pass == 'true' || inputs.force || needs.setup.outputs.quick == 'true')
+    # always(): stage 1 may be skipped on purpose (gate_run_id); without it a skipped ancestor skips this job
+    if: always() && needs.gate.result == 'success' && inputs.studies == 'all' && (needs.gate.outputs.pass == 'true' || inputs.force || needs.setup.outputs.quick == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
