@@ -40,7 +40,8 @@ and $F(\lambda)=U\diag(d(\lambda))V^{\top}H^{\top}\Omega T$. With $V^{\top}\bh_i
 $s_{ii}=\lambda w_i\,U_{i\cdot}\diag(1/(1+\lambda s))U_{i\cdot}^{\top}=w_i\sum_kU_{ik}^2d_k(\lambda)$. Forming $G$, $U$
 and $V^{\top}H^{\top}\Omega T$ costs $O(NP^2+NPC)$ and the decomposition $O(P^3)$; per $\lambda$, $F$ costs $O(NPC)$
 and the leverages $O(NP)$. Every $d_k$ increases with $\lambda$ from 0, and $\sum_i w_iU_{ik}^2=s_k$ gives
-$\sum_is_{ii}=\sum_k\lambda s_k/(1+\lambda s_k)\to\#\{k:s_k>0\}$ as $\lambda\to\infty$. \qed
+$\sum_is_{ii}=\sum_k\lambda s_k/(1+\lambda s_k)\to\#\{k:s_k>0\}$ as $\lambda\to\infty$. If $G$ is singular (e.g.\ $P>N$),
+the zero eigenvalues are harmless: $s_k=0$ gives $\Omega^{1/2}HV_{\cdot k}=0$, so $U_{\cdot k}=0$ when all $w_i>0$. \qed
 \end{pf}
 
 \begin{proposition}[Population target of the class cost]
@@ -112,6 +113,8 @@ a fold in which one of three minority samples is missed and another fold with no
 $(\sqrt{2/3\cdot r}+\sqrt{1\cdot r})/2$ against $\sqrt{5/6\cdot r}$ for the same TNR $r$. Because the gap depends on
 the hyper-parameters (smoother models have less spread), fold averaging can change the ranking of candidate
 settings, not only shift it. The LOO criterion is pooled over all $N$ predictions and is computed for every grid
-point at once. These properties do not imply that LOO selection is better in every dataset; LOO estimates can have
+point at once. Two caveats apply to our use of it. The threshold is optimised on the same LOO scores that rank the
+candidate settings, which makes the criterion optimistic, although equally so for every candidate; and the LOO
+estimate treats the class weights as fixed. These properties do not imply that LOO selection is better in every dataset; LOO estimates can have
 a large variance for unstable learners, although ridge-type estimators are stable. Section~\ref{sec:loostudy}
 measures the net effect.

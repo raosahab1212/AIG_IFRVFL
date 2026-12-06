@@ -18,7 +18,7 @@ normalised with training-fold statistics.
 The 26 models (Table~\ref{tab:models}) form four groups. (i) CS-LOO-RVFL and six ablations, each changing one
 ingredient (Section~\ref{sec:ablation}). (ii) The RVFL family: the RVFL with direct links~\cite{pao1994rvfl}, the
 class-weighted RVFL (CW-RVFL)~\cite{zong2013welm}, IF-RVFL and GE-IFRVFL-CIL~\cite{ganaie2024geifrvfl},
-GB-RVFL~\cite{sajid2025gbrvfl}, and our earlier AIG-IFRVFL. The published models were reimplemented from their papers;
+GB-RVFL~\cite{sajid2025gbrvfl}, and our earlier AIG-IFRVFL (unpublished; its implementation is in the code repository). The published models were reimplemented from their papers;
 for GE-IFRVFL-CIL, details not fixed in the paper follow the authors' public code (IF radius equal to the larger
 class radius, an intercept column), and the rank-deficient LDA penalty scatter is inverted with a ridge of $10^{-3}$
 times its mean diagonal. (iii) Eight learners with class-balanced weights: logistic regression~\cite{cox1958lr}, the
@@ -96,7 +96,8 @@ Section~\ref{sec:gateresult}.
 \subsection{Implementation}
 All models are implemented in Python with NumPy, SciPy, scikit-learn~\cite{pedregosa2011sklearn} and
 imbalanced-learn~\cite{lemaitre2017imblearn}, together with XGBoost, LightGBM and CatBoost. The experiments ran on
-GitHub-hosted runners (one job per dataset and repetition, each model on one CPU core); training times are therefore
-comparable across models but not across studies. Of the 63,700 outer tasks, 63,686 completed; 14 RUSBoost tasks on
+GitHub-hosted runners (one job per dataset and repetition, with the tasks of a job in parallel processes and every
+model single-threaded at the library level); training times are therefore approximate, comparable across models of
+the same study but not across studies. Of the 63,700 outer tasks, 63,686 completed; 14 RUSBoost tasks on
 datasets with very few minority samples failed because the first boosting round was no better than chance, and are
 excluded.

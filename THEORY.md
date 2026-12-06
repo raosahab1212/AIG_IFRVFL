@@ -156,6 +156,9 @@ C3(a) are reported in the paper (`results/gate_runs/`).
   (weighted) LS-SVMs.
 - PRESS-based ELM selection: OP-ELM (Miche et al., IEEE TNN 2010), TROP-ELM (Miche et al., 2011), the efficient
   LOO-CV-based regularised ELM and AR-ELM-LOO (Neurocomputing 2016).
+- LOO model selection for imbalanced data: Hong, Chen & Harris (IEEE TNN 2007) select the terms of a weighted
+  least-squares kernel classifier by the maximal LOO AUC; adaptive decision thresholds for ELMs on imbalanced
+  multi-label data (Gao et al., Neural Processing Letters 2020).
 - G-mean-driven tuning of weighted ELMs: GA-based weighted ELM (costs searched with G-mean as fitness),
   WOS-ELM, self-adaptive weighted ELM, variance-constrained weighted ELM (Neurocomputing 2020), G-mean-based ELM
   (Digital Signal Processing 2019). These search costs by metaheuristics or hold-out/CV. The difference here is
