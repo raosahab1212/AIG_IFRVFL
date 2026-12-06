@@ -326,6 +326,15 @@ def test_safe_rusboost_falls_back():
     assert set(est.predict(X)) <= {0, 1}
 
 
+def test_case_study_data_loads():
+    """TYLCV case-study files: 450 descriptors, expected class counts (minority = mild = class 1)."""
+    from run_case_study import load
+    X_tr, y_tr, X_te, y_te, classes = load()
+    assert X_tr.shape == (1896, 450) and X_te.shape == (474, 450)
+    assert list(np.bincount(y_tr)) == [1706, 190] and list(np.bincount(y_te)) == [439, 35]
+    assert np.isfinite(X_tr).all() and np.isfinite(X_te).all()
+
+
 if __name__ == "__main__":
     import sys
     fails = 0
