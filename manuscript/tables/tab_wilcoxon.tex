@@ -1,0 +1,32 @@
+\begin{table}[p]
+\centering
+\caption{CS-LOO-RVFL against each competing model over the 49 datasets: mean difference in percentage points (CS-LOO-RVFL minus competitor) and, in parentheses, wins/ties/losses. $^{*}$: significant after Holm correction over the 19 competitors (two-sided Wilcoxon signed-rank test, $\alpha=0.05$).}
+\label{tab:wilcoxon}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+Competitor & G-mean & BAcc & ROC-AUC & PR-AUC & F$_1$ \\
+\midrule
+RVFL & +31.97$^{*}$ {\scriptsize(46/0/3)} & +14.70$^{*}$ {\scriptsize(46/0/3)} & +1.73$^{*}$ {\scriptsize(39/1/9)} & +1.74 {\scriptsize(31/1/17)} & +10.99$^{*}$ {\scriptsize(39/0/10)} \\
+IF-RVFL & +26.34$^{*}$ {\scriptsize(46/0/3)} & +12.34$^{*}$ {\scriptsize(45/0/4)} & +7.00$^{*}$ {\scriptsize(46/0/3)} & +8.04$^{*}$ {\scriptsize(43/0/6)} & +9.40$^{*}$ {\scriptsize(37/0/12)} \\
+GB-RVFL & +20.54$^{*}$ {\scriptsize(49/0/0)} & +11.49$^{*}$ {\scriptsize(47/0/2)} & +7.27$^{*}$ {\scriptsize(47/0/2)} & +14.09$^{*}$ {\scriptsize(47/0/2)} & +12.70$^{*}$ {\scriptsize(41/0/8)} \\
+RF (bal.) & +18.68$^{*}$ {\scriptsize(38/0/11)} & +7.93$^{*}$ {\scriptsize(38/0/11)} & -0.32 {\scriptsize(24/1/24)} & -1.08 {\scriptsize(23/1/25)} & +1.34 {\scriptsize(23/0/26)} \\
+LightGBM (bal.) & +12.75$^{*}$ {\scriptsize(42/0/7)} & +5.79$^{*}$ {\scriptsize(42/0/7)} & +1.63 {\scriptsize(32/1/16)} & +0.85 {\scriptsize(24/1/24)} & +0.04 {\scriptsize(20/0/29)} \\
+GE-IFRVFL-CIL & +10.25$^{*}$ {\scriptsize(41/0/8)} & +5.08$^{*}$ {\scriptsize(42/0/7)} & +4.58$^{*}$ {\scriptsize(44/0/5)} & +4.00$^{*}$ {\scriptsize(42/0/7)} & +3.64 {\scriptsize(29/0/20)} \\
+SMOTE-LightGBM & +10.17$^{*}$ {\scriptsize(42/0/7)} & +4.84$^{*}$ {\scriptsize(43/0/6)} & +0.81 {\scriptsize(33/0/16)} & +0.31 {\scriptsize(29/0/20)} & -1.71 {\scriptsize(18/0/31)} \\
+XGBoost (bal.) & +8.72$^{*}$ {\scriptsize(42/0/7)} & +4.20$^{*}$ {\scriptsize(40/1/8)} & +0.96 {\scriptsize(30/1/18)} & +1.29 {\scriptsize(28/1/20)} & +0.28 {\scriptsize(18/0/31)} \\
+Extra Trees (bal.) & +6.38 {\scriptsize(30/0/19)} & +2.73 {\scriptsize(29/0/20)} & -0.29 {\scriptsize(16/3/30)} & -1.27 {\scriptsize(15/4/30)} & -1.92 {\scriptsize(18/0/31)} \\
+AdaBoost (bal.) & +4.01$^{*}$ {\scriptsize(35/0/14)} & +3.07$^{*}$ {\scriptsize(33/0/16)} & +2.81$^{*}$ {\scriptsize(34/0/15)} & +7.68$^{*}$ {\scriptsize(40/0/9)} & +5.38 {\scriptsize(30/0/19)} \\
+LR (bal.) & +2.86$^{*}$ {\scriptsize(32/1/16)} & +2.53$^{*}$ {\scriptsize(34/1/14)} & +2.59$^{*}$ {\scriptsize(39/0/10)} & +5.08$^{*}$ {\scriptsize(37/0/12)} & +5.88$^{*}$ {\scriptsize(32/1/16)} \\
+RUSBoost & +2.20 {\scriptsize(33/0/16)} & +1.92 {\scriptsize(33/0/16)} & +1.82 {\scriptsize(34/1/14)} & +5.40$^{*}$ {\scriptsize(36/1/12)} & +5.54$^{*}$ {\scriptsize(35/0/14)} \\
+Balanced RF & +1.38 {\scriptsize(24/0/25)} & +0.97 {\scriptsize(23/0/26)} & +0.00 {\scriptsize(23/1/25)} & +0.88 {\scriptsize(26/1/22)} & +3.21 {\scriptsize(24/0/25)} \\
+EasyEnsemble & +1.35 {\scriptsize(25/0/24)} & +1.89 {\scriptsize(30/0/19)} & +1.51 {\scriptsize(28/0/21)} & +4.20 {\scriptsize(32/0/17)} & +9.03$^{*}$ {\scriptsize(33/0/16)} \\
+CatBoost (bal.) & +1.30 {\scriptsize(25/0/24)} & +0.39 {\scriptsize(23/0/26)} & -0.54 {\scriptsize(19/1/29)} & -1.14 {\scriptsize(19/1/29)} & -2.26 {\scriptsize(15/0/34)} \\
+SMOTE-SVM & +1.04 {\scriptsize(30/0/19)} & +0.76 {\scriptsize(30/0/19)} & +0.50 {\scriptsize(33/1/15)} & +0.69 {\scriptsize(34/1/14)} & +0.57 {\scriptsize(27/0/22)} \\
+CW-RVFL & +0.95$^{*}$ {\scriptsize(34/0/15)} & +0.84$^{*}$ {\scriptsize(36/0/13)} & +0.49$^{*}$ {\scriptsize(37/2/10)} & +1.55$^{*}$ {\scriptsize(37/2/10)} & +3.23$^{*}$ {\scriptsize(34/1/14)} \\
+RBF-SVM (bal.) & +0.82 {\scriptsize(30/0/19)} & +0.51 {\scriptsize(31/0/18)} & +0.26 {\scriptsize(32/1/16)} & +0.80 {\scriptsize(32/1/16)} & +1.35 {\scriptsize(30/0/19)} \\
+AIG-IFRVFL & +0.38 {\scriptsize(30/0/19)} & +0.38 {\scriptsize(33/0/16)} & +0.27 {\scriptsize(34/3/12)} & +0.90$^{*}$ {\scriptsize(38/3/8)} & +2.72 {\scriptsize(31/0/18)} \\
+\bottomrule
+\end{tabular}}
+\end{table}

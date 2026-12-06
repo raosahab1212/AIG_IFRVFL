@@ -1,0 +1,131 @@
+\section{The CS-LOO-RVFL model}
+\label{sec:method}
+
+Let $\mathcal{D}=\{(\boldsymbol{x}_i,y_i)\}_{i=1}^{N}$ with $\boldsymbol{x}_i\in\R^d$ and $y_i\in\{1,\dots,C\}$, let
+$N_c$ be the number of samples of class $c$ and $N_{\max}=\max_c N_c$. Features are min--max normalised with
+training-fold statistics. The minority class is $c_{\min}=\argmin_c N_c$; in the binary experiments it is the positive
+class. Figure~\ref{fig:pipeline} summarises the model.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=4mm and 5mm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, minimum height=11mm, text width=24mm},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+\node[box, fill=gray!8] (data) {Training fold\\ class rarity\\ $R_c=N_{\max}/N_c$};
+\node[box, fill=blue!6, right=of data] (feat) {Random features\\ $\bh(\boldsymbol{x})=[\boldsymbol{x};\phi(W^{\top}\boldsymbol{x}+\boldsymbol{b});1]$};
+\node[box, fill=blue!6, right=of feat] (eig) {For each $\alpha$:\\ weights $w_i\propto R_{y_i}^{\alpha}$,\\ $H^{\top}\Omega H=V S V^{\top}$};
+\node[box, fill=green!8, right=of eig] (path) {Exact LOO outputs\\ for every $\lambda$\\ (Prop.~\ref{prop:eigpath})};
+\node[box, fill=green!8, below=7mm of path] (crit) {Pooled LOO G-mean\\ at its optimal\\ threshold (Prop.~\ref{prop:threshold})};
+\node[box, fill=orange!10, left=of crit] (sel) {Select\\ $(\lambda^{\star},\alpha^{\star})$;\\ refit; LOO threshold $\tau^{\star}$};
+\node[box, fill=orange!10, left=of sel] (ens) {Average 5 networks\\ with different\\ random hidden layers};
+\node[box, fill=gray!8, left=of ens] (pred) {Prediction:\\ argmax of the\\ averaged outputs};
+\draw[arr] (data) -- (feat); \draw[arr] (feat) -- (eig); \draw[arr] (eig) -- (path); \draw[arr] (path) -- (crit);
+\draw[arr] (crit) -- (sel); \draw[arr] (sel) -- (ens); \draw[arr] (ens) -- (pred);
+\end{tikzpicture}
+\caption{CS-LOO-RVFL. For a fixed random hidden layer, one eigendecomposition per class-cost exponent $\alpha$ gives the
+exact leave-one-out (LOO) outputs for the whole ridge path (green); the ridge constant, $\alpha$ and the decision
+threshold are chosen by the pooled LOO G-mean (orange), and five such networks are averaged. No sample is generated or
+removed.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Cost-sensitive RVFL}
+The random hidden layer has $h$ units with fixed weights $W\in\R^{d\times h}$, $W_{kl}\sim\mathcal{N}(0,1/d)$, biases
+$b_l\sim\mathcal{N}(0,1)$ and activation $\phi=\tanh$. With direct links and an output intercept, the feature vector is
+\begin{equation}
+\bh(\boldsymbol{x})=\big[\boldsymbol{x}^{\top},\ \phi(W^{\top}\boldsymbol{x}+\boldsymbol{b})^{\top},\ 1\big]^{\top}\in\R^{P},
+\qquad P=d+h+1.
+\end{equation}
+Let $H=[\bh(\boldsymbol{x}_1),\dots,\bh(\boldsymbol{x}_N)]^{\top}$ and let $T\in\{0,1\}^{N\times C}$ hold the one-hot
+targets $\bt_i^{\top}$. The class rarity is $R_c=N_{\max}/N_c\ge 1$, and for a class-cost exponent $\alpha\ge 0$ the
+sample weights are
+\begin{equation}
+w_i=\frac{R_{y_i}^{\alpha}}{\frac1N\sum_k R_{y_k}^{\alpha}},\qquad \Omega=\diag(w_1,\dots,w_N).
+\label{eq:weights}
+\end{equation}
+The normalisation by the mean only rescales the ridge constant. $\alpha=0$ gives the unweighted RVFL, $\alpha=1$ the
+inverse-frequency weighting of the weighted ELM~\cite{zong2013welm}. The output weights solve
+\begin{equation}
+\begin{aligned}
+\B(\lambda,\alpha)&=\argmin_{\B}\ \tfrac12\|\B\|_F^2+\tfrac{\lambda}{2}\sum_{i=1}^{N}w_i\big\|\B^{\top}\bh_i-\bt_i\big\|^2\\
+&=\big(I_P+\lambda G\big)^{-1}\lambda H^{\top}\Omega T,\qquad G=H^{\top}\Omega H,
+\end{aligned}
+\label{eq:ridge}
+\end{equation}
+where $\lambda>0$ weights the data term (a larger $\lambda$ means less regularisation). The objective is strictly
+convex and $A=I_P+\lambda G$ is symmetric positive definite, so a Cholesky factorisation exists. The output for $\boldsymbol{x}$ is
+$\boldsymbol{o}(\boldsymbol{x})=\B^{\top}\bh(\boldsymbol{x})$.
+
+\subsection{Exact leave-one-out outputs along the regularisation path}
+For fixed weights, the output that the model would give at $\boldsymbol{x}_i$ if it were trained without sample $i$
+is available in closed form (Proposition~\ref{prop:loo}):
+\begin{equation}
+\bff_{-i}=\frac{\bff_i-s_{ii}\bt_i}{1-s_{ii}},\qquad \bff_i=\B^{\top}\bh_i,\qquad
+s_{ii}=\lambda w_i\,\bh_i^{\top}A^{-1}\bh_i\in[0,1).
+\label{eq:loo}
+\end{equation}
+The ridge constant is selected from a grid $\Lambda$. Instead of one factorisation per value, we decompose
+$G=VSV^{\top}$ once, with $S=\diag(s_1,\dots,s_P)$, $s_k\ge0$, and put $U=HV$ and $d_k(\lambda)=\lambda/(1+\lambda s_k)$.
+Then, for every $\lambda\in\Lambda$ (Proposition~\ref{prop:eigpath}),
+\begin{equation}
+F(\lambda)=U\diag\big(d(\lambda)\big)V^{\top}H^{\top}\Omega T,\qquad
+s_{ii}(\lambda)=w_i\sum_{k=1}^{P}U_{ik}^2\,d_k(\lambda),
+\label{eq:eigpath}
+\end{equation}
+and (\ref{eq:loo}) gives the LOO outputs $F_{\mathrm{loo}}(\lambda)$ row by row. The class-cost exponent changes
+$\Omega$ and hence $G$, so one decomposition is needed per value of $\alpha$ in its grid $\mathcal{A}$.
+
+\subsection{Selection by the pooled LOO G-mean with an exact threshold}
+For a binary problem, the LOO minority score of sample $i$ is
+$m_i=f_{-i,c_{\min}}-\max_{c\neq c_{\min}}f_{-i,c}$, and the rule ``predict the minority class iff $m>\tau$'' has the
+pooled LOO G-mean
+\begin{equation}
+\begin{gathered}
+\gm(\tau)=\sqrt{\mathrm{TPR}(\tau)\,\mathrm{TNR}(\tau)},\\
+\mathrm{TPR}(\tau)=\frac{|\{i:y_i=c_{\min},\,m_i>\tau\}|}{N_{c_{\min}}},\qquad
+\mathrm{TNR}(\tau)=\frac{|\{i:y_i\ne c_{\min},\,m_i\le\tau\}|}{N-N_{c_{\min}}}.
+\end{gathered}
+\label{eq:gmean}
+\end{equation}
+Its maximiser $\tau^{\star}$ is found exactly by one sort of the scores (Proposition~\ref{prop:threshold}). The
+selection criterion of a pair $(\lambda,\alpha)$ is $\max_{\tau}\gm(\tau)$; for more than two classes we use the
+geometric mean of the LOO class recalls of the argmax rule. The pair with the largest criterion is kept (ties are
+resolved in favour of the first pair in the grid order), the model is refitted with it by a Cholesky solve, and the
+decision offset $\tau^{\star}$ is computed from the LOO scores of that final fit. The prediction is the class with the
+largest output after subtracting $\tau^{\star}$ from the minority output, i.e.\ the minority class iff
+$o_{c_{\min}}(\boldsymbol{x})-\max_{c\ne c_{\min}}o_c(\boldsymbol{x})>\tau^{\star}$.
+
+\subsection{Seed ensemble}
+The random hidden layer makes a single RVFL a high-variance estimator. CS-LOO-RVFL averages the outputs, offsets
+included, of $E=5$ networks that differ only in the seed of their hidden layer; each network performs its own
+selection. Section~\ref{sec:loostudy} shows that the gain saturates at a few members.
+
+\begin{algorithm}[t]
+\caption{CS-LOO-RVFL training (one network; the model averages $E=5$ networks with seeds $s,\dots,s+E-1$)}
+\label{alg:csloo}
+\begin{algorithmic}[1]
+\Require training fold $\mathcal{D}$; width $h$; grids $\Lambda$ and $\mathcal{A}$; seed $s$
+\State compute $R_c=N_{\max}/N_c$; draw $W,\boldsymbol{b}$ with seed $s$; build $H$
+\For{$\alpha\in\mathcal{A}$}
+  \State $w_i\gets$ (\ref{eq:weights}); $G\gets H^{\top}\Omega H$; $G=VSV^{\top}$; $U\gets HV$; $B_0\gets V^{\top}H^{\top}\Omega T$
+  \For{$\lambda\in\Lambda$}
+    \State $d\gets\lambda/(1+\lambda s)$; $F\gets U\diag(d)B_0$; $s_{ii}\gets w_i\sum_k U_{ik}^2d_k$; $F_{\mathrm{loo}}\gets$ (\ref{eq:loo})
+    \State $g(\lambda,\alpha)\gets\max_{\tau}\gm(\tau)$ on the LOO scores of $F_{\mathrm{loo}}$ \Comment{Prop.~\ref{prop:threshold}}
+  \EndFor
+\EndFor
+\State $(\lambda^{\star},\alpha^{\star})\gets\argmax g$; $\B^{\star}\gets\B(\lambda^{\star},\alpha^{\star})$ by Cholesky
+\State $\tau^{\star}\gets\argmax_{\tau}\gm(\tau)$ on the LOO scores of the final fit
+\State \Return $(W,\boldsymbol{b},\B^{\star},\tau^{\star})$
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Complexity} With $|\mathcal{A}|$ cost exponents and $|\Lambda|$ ridge constants, one network costs
+$O\big(|\mathcal{A}|(NP^2+P^3)+|\mathcal{A}||\Lambda|NPC+N\log N\big)$ for the selection and $O(NP^2+P^3)$ for the
+final fit. A $k$-fold search over the same grid needs $k|\mathcal{A}||\Lambda|$ factorisations of $P\times P$ systems
+and as many $O(NP^2)$ products. With $|\mathcal{A}|=3$ and $|\Lambda|=5$ the LOO selection needs 4 decompositions
+against 45 for 3-fold and 150 for 10-fold selection. Prediction costs one forward pass per network.
+
+\paragraph{Settings} We use $\Lambda=\{10^{-2},10^{-1},1,10,10^{2}\}$, $\mathcal{A}=\{0.5,1,2\}$, $\tanh$
+activation and $E=5$; the hidden-layer width $h\in\{50,100,200,500\}$ is the only parameter left to the outer tuning
+protocol (Section~\ref{sec:setup}).

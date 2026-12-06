@@ -1,0 +1,57 @@
+# Copies the figures and summary tables of finished experiment runs to the branch `paper-assets`
+# (artifacts expire; the manuscript needs them in git). Runs when this file changes on the manuscript branch, or by
+# hand (workflow_dispatch, once this file is on the default branch).
+name: publish-results
+
+on:
+  push:
+    branches: [claude/manuscript]
+    paths: [.github/workflows/publish-results.yml]
+  workflow_dispatch:
+
+env:
+  # 47634495712 = full study (main, noise, application, gate, LOO study); 47664130579 = corrected TYLCV case study
+  RUNS: "47634495712 47664130579"
+  BRANCH: paper-assets
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the results artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for r in ${{ env.RUNS }}; do
+            gh run download "$r" -R "${{ github.repository }}" -n results -D "dl/run_$r"
+          done
+          find dl -maxdepth 3 -type d | sort
+      - name: Keep figures, summary tables and compressed raw results
+        run: |
+          mkdir -p assets
+          for d in dl/run_*; do
+            r=$(basename "$d")
+            (cd "$d" && find . -type f \( -name '*.png' -o -name '*.pdf' -o -name '*.csv' -o -name '*.md' -o -name '*.json' \)) | while read -r f; do
+              mkdir -p "assets/$r/$(dirname "$f")"
+              case "$f" in
+                */main_results.csv) gzip -9 -c "$d/$f" > "assets/$r/$f.gz" ;;
+                *) cp "$d/$f" "assets/$r/$f" ;;
+              esac
+            done
+          done
+          du -sh assets; find assets -type f | wc -l
+      - name: Commit to the assets branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan assets-tmp
+          git rm -rf --cached . > /dev/null
+          printf 'Figures and summary tables of runs: %s\n' "${{ env.RUNS }}" > assets/README.md
+          git add assets
+          git commit -q -m "Publish results of runs ${{ env.RUNS }}"
+          git push -f origin "HEAD:refs/heads/${{ env.BRANCH }}"

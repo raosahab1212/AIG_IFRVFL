@@ -1,0 +1,66 @@
+\section{Introduction}
+\label{sec:intro}
+
+Class imbalance, in which one class is represented by far fewer training samples than the others, is common in
+medical diagnosis, fault detection, fraud detection and bioinformatics~\cite{he2009learning,fernandez2018book}.
+Learners that minimise an unweighted empirical risk are pulled toward the majority class and sacrifice minority
+recall. The remedies are usually grouped into data-level methods, such as random or synthetic oversampling with
+SMOTE~\cite{chawla2002smote}; algorithm-level methods, such as cost-sensitive and class-weighted
+losses~\cite{zong2013welm,batuwita2010fsvmcil,elkan2001cost}; and ensembles that combine resampling with bagging or
+boosting~\cite{chen2004brf,liu2009easyensemble,seiffert2010rusboost}. Empirical studies show that imbalance alone is
+rarely what makes a problem hard: class overlap, small disjuncts and noisy or borderline minority samples matter as
+much~\cite{lopez2013insight,napierala2010noisy}. Oversampling can amplify exactly these samples, which motivates
+methods that leave the training data unchanged.
+
+Random vector functional link (RVFL) networks~\cite{pao1994rvfl,zhang2016rvfl,malik2023rvfl} are a natural host for
+cost-sensitive learning. Their hidden layer is random and fixed, their output layer is a ridge regression on the
+inputs and the random features, and any diagonal sample weighting enters a closed-form solution. Recent RVFL models
+for imbalanced data therefore concentrate on \emph{how} to weight the samples: by intuitionistic-fuzzy (IF) scores
+and a graph regulariser~\cite{ganaie2024geifrvfl}, or by training on granular balls~\cite{sajid2025gbrvfl}. Much less
+attention has been paid to \emph{how the remaining choices are made}. Every such model still needs a ridge constant,
+some strength of the class cost and, implicitly or explicitly, a decision threshold. These are chosen by $k$-fold
+cross-validation, which is unreliable precisely in the regime of interest: when a dataset has 9 to 30 minority
+samples, an inner 3-fold split of a training fold leaves about 3 to 9 of them per validation fold, so a single
+misclassified minority sample moves that fold's minority recall by 11 to 33 points.
+
+This paper starts from a negative result of our own. In an earlier version of this work we designed a
+granular-ball IF weighting for RVFL networks (AIG-IFRVFL). Under a fair protocol it was statistically tied with a
+plain class-weighted RVFL on clean data, which suggests that the weighting scheme is not where the remaining
+performance lies. We therefore turned the question around and asked how far a cost-sensitive RVFL can go if its
+hyper-parameters and its threshold are chosen as well as the closed form allows, without any resampling and without
+fuzzy or granular weighting.
+
+The answer is CS-LOO-RVFL. For a fixed random hidden layer, the leave-one-out (LOO) outputs of a weighted ridge
+solution are available in closed form~\cite{allen1974press,cawley2004loo}. We use them to select the ridge constant,
+the class-cost exponent and the decision threshold inside the model by the exact LOO G-mean, the metric that the
+imbalance literature uses to balance the two class recalls. With one eigendecomposition per class-cost value, the
+LOO outputs of the whole regularisation path cost $O(NP)$ per value, so the internal selection is cheaper than a
+single 3-fold search. Five such self-tuned networks with different random hidden layers are averaged.
+
+The contributions are as follows.
+\begin{itemize}
+\item \textbf{Model.} CS-LOO-RVFL (Section~\ref{sec:method}): a cost-sensitive RVFL that selects its ridge constant,
+  class-cost exponent and decision threshold by the exact pooled LOO G-mean, and averages five such networks. It
+  uses neither over- nor under-sampling, and only its hidden-layer width is left to the outer protocol.
+\item \textbf{Analysis.} We prove the exact weighted LOO identity for the class-weighted RVFL with an intercept,
+  derive the eigen-path that gives all ridge constants from one decomposition, characterise the population target of
+  the class-cost exponent, give the exact G-mean threshold, and show why pooled LOO selection is free of the
+  partition variance and of the downward bias of fold-averaged G-mean that affect $k$-fold selection
+  (Section~\ref{sec:theory}).
+\item \textbf{Evaluation.} A single protocol for 26 models on 49 imbalanced benchmarks under 5$\times$10-fold
+  cross-validation with nested tuning (Section~\ref{sec:setup}): the RVFL family including two recent models for
+  imbalanced data~\cite{ganaie2024geifrvfl,sajid2025gbrvfl}, eight class-balanced learners, three resampling-based
+  ensembles and two SMOTE pipelines. It is complemented by six ablations, a study of the LOO selection itself, a
+  label-noise study, and two real-world applications. The criteria for the main claims were fixed before the
+  experiments in an evaluation gate, which we report in full, including the criterion that failed.
+\item \textbf{Findings.} CS-LOO-RVFL has the best average G-mean rank of the 26 models and is never significantly
+  worse than any competitor on any of five metrics. The seed ensemble and the LOO selection are the ingredients
+  that matter; the granular-ball IF weighting of our earlier model adds nothing on clean data but helps under heavy
+  random label noise. Balanced tree ensembles remain stronger in threshold-free ranking metrics and on the two
+  real-world datasets (Section~\ref{sec:results}).
+\end{itemize}
+
+Section~\ref{sec:related} reviews related work, Section~\ref{sec:method} presents the model,
+Section~\ref{sec:theory} its properties, Section~\ref{sec:setup} the experimental protocol, Section~\ref{sec:results}
+the results, Section~\ref{sec:discussion} a discussion with the limitations, and Section~\ref{sec:conclusion}
+concludes.

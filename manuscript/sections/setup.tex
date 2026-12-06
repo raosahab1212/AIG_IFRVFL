@@ -1,0 +1,102 @@
+\section{Experimental setup}
+\label{sec:setup}
+
+\subsection{Datasets}
+The benchmark consists of 49 binary imbalanced datasets (Table~\ref{tab:datasets}): the 34 KEEL
+datasets~\cite{alcala2011keel} of the earlier version of this study, ten further KEEL datasets chosen to add larger
+and more imbalanced problems, and five UCI datasets~\cite{dua2019uci} binarised as in the imbalanced-learn
+benchmark~\cite{lemaitre2017imblearn} (satimage: class 4 vs.\ rest; optical digits: 8 vs.\ rest; ozone level: ozone
+day vs.\ rest; car evaluation: ``very good'' vs.\ rest; white wine quality: quality $\le4$ vs.\ rest). They have 184
+to 6,435 samples, 3 to 72 features after one-hot encoding, 7 to 626 minority samples and imbalance ratios
+(IR) from 1.82 to 129.44; 33 have an IR above 9 and 18 have at most 30 minority samples. The minority class is the
+positive class. Missing values (ozone level) are imputed with the training-fold median, and features are min--max
+normalised with training-fold statistics.
+
+\input{tables/tab_datasets}
+
+\subsection{Compared models}
+The 26 models (Table~\ref{tab:models}) form four groups. (i) CS-LOO-RVFL and six ablations, each changing one
+ingredient (Section~\ref{sec:ablation}). (ii) The RVFL family: the RVFL with direct links~\cite{pao1994rvfl}, the
+class-weighted RVFL (CW-RVFL)~\cite{zong2013welm}, IF-RVFL and GE-IFRVFL-CIL~\cite{ganaie2024geifrvfl},
+GB-RVFL~\cite{sajid2025gbrvfl}, and our earlier AIG-IFRVFL. The published models were reimplemented from their papers;
+for GE-IFRVFL-CIL, details not fixed in the paper follow the authors' public code (IF radius equal to the larger
+class radius, an intercept column), and the rank-deficient LDA penalty scatter is inverted with a ridge of $10^{-3}$
+times its mean diagonal. (iii) Eight learners with class-balanced weights: logistic regression~\cite{cox1958lr}, the
+RBF SVM~\cite{cortes1995svm}, random forest~\cite{breiman2001rf}, extremely randomised trees~\cite{geurts2006et},
+AdaBoost~\cite{freund1997adaboost}, XGBoost~\cite{chen2016xgboost}, LightGBM~\cite{ke2017lightgbm} and
+CatBoost~\cite{prokhorenkova2018catboost}. Unlike the earlier version of this study, which used these learners in
+their standard form, every one of them handles the imbalance, so that the comparison isolates the method rather than
+the presence of class weighting. (iv) Resampling-based ensembles and pipelines: the balanced random
+forest~\cite{chen2004brf}, EasyEnsemble~\cite{liu2009easyensemble} and RUSBoost~\cite{seiffert2010rusboost}, which
+under-sample the majority class, and SMOTE~\cite{chawla2002smote} in front of the RBF SVM or LightGBM, as
+over-sampling references; SMOTE is fitted inside every (inner) training fold only.
+
+\begin{table}[t]
+\centering
+\caption{Search spaces. Every model is tuned by the same randomised search inside each outer training fold
+(20 configurations, or the full grid if smaller; stratified 3-fold inner cross-validation; criterion G-mean).}
+\label{tab:models}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{9.4cm}}
+\toprule
+Model & Search space \\
+\midrule
+CS-LOO-RVFL & width $h\in\{50,100,200,500\}$; internally by exact LOO: $\lambda\in\{10^{-2},\dots,10^{2}\}$, $\alpha\in\{0.5,1,2\}$, threshold; 5 networks \\
+\quad $k$-fold variant & $\lambda\in\{10^{-2},\dots,10^{2}\}$, $h\in\{50,100,200,500\}$, $\alpha\in\{0.5,1,2\}$, threshold $\in\{$argmax, inner 3-fold G-mean threshold$\}$; 5 networks \\
+RVFL, CW-RVFL & $\lambda\in\{10^{-2},\dots,10^{2}\}$, $h\in\{50,100,200\}$; CW-RVFL also $\alpha\in\{0.5,1,2\}$ \\
+AIG-IFRVFL & as RVFL, plus maximum ball size $\in\{\infty,50\}$ and LOO temperature $\in\{0.25,0.5,1\}$ \\
+GB-RVFL & $C\in\{10^{-4},10^{-2},1,10^{2},10^{4}\}$, $h\in\{23,63,103,203\}$, purity $\in\{0.8,0.85,0.9,0.95,1\}$, activation $\in\{$sigmoid, ReLU$\}$ \\
+IF-RVFL & $C$, $h$ as GB-RVFL; kernel width $\mu\in\{2^{-3},2^{-1},2,8\}$ \\
+GE-IFRVFL-CIL & as IF-RVFL; graph weight $\theta\in\{10^{-4},10^{-2},1,10^{2}\}$ \\
+LR & $C\in\{10^{-5},\dots,10^{5}\}$ \\
+RBF-SVM & $C\in\{10^{-5},\dots,10^{5}\}$, $\gamma=1/\sigma^2$, $\sigma\in\{2^{-5},\dots,2^{5}\}$ \\
+RF, Extra Trees, Balanced RF & 300 trees; max depth $\in\{\infty,10,20\}$, min leaf $\in\{1,3,5\}$, max features $\in\{\sqrt{d},0.5d\}$ \\
+AdaBoost & estimators $\in\{50,100,200,400\}$, learning rate $\in\{0.01,0.1,0.5,1\}$ \\
+XGBoost & estimators $\in\{100,300\}$, depth $\in\{3,6,9\}$, learning rate $\in\{0.03,0.1,0.3\}$, subsample $\in\{0.8,1\}$ \\
+LightGBM & estimators $\in\{100,300\}$, leaves $\in\{15,31,63\}$, learning rate $\in\{0.03,0.1,0.3\}$, min child samples $\in\{5,10,20\}$ \\
+CatBoost & iterations $\in\{100,300\}$, depth $\in\{4,6,8\}$, learning rate $\in\{0.03,0.1,0.3\}$ \\
+EasyEnsemble & estimators $\in\{10,20,40\}$ \\
+RUSBoost & estimators $\in\{50,100,200,400\}$, learning rate $\in\{0.01,0.1,0.5,1\}$, tree depth $\in\{2,4,8\}$ \\
+SMOTE + SVM / LightGBM & space of the learner, plus SMOTE neighbours $\in\{3,5\}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Protocol and metrics}
+Performance is estimated by 5$\times$ stratified 10-fold cross-validation with the same folds for all models. Inside
+each outer training fold, every model is tuned by randomised search~\cite{bergstra2012random} over at most 20
+configurations with stratified 3-fold inner cross-validation and the G-mean as criterion, refitted on the whole
+training fold, and evaluated once on the untouched test fold. Imputation, normalisation, class weights, granular
+balls and SMOTE are fitted on training data only. The study comprises $49\times50\times26=63{,}700$ outer tasks.
+With the minority class as positive, we report the G-mean $\sqrt{\mathrm{TPR}\cdot\mathrm{TNR}}$ (the primary metric),
+BAcc $=(1+\mathrm{TPR}-\mathrm{FPR})/2$, the F-measure of the minority class, and the threshold-free minority ROC-AUC
+and PR-AUC computed from continuous scores (for the RVFL models, the minority output minus the largest other output).
+
+\subsection{Statistical tests}
+Metrics are averaged per dataset over the 50 outer folds. Equal performance of all models is tested with the Friedman
+test and the Iman--Davenport statistic~\cite{demsar2006,iman1980}, with the Nemenyi critical difference for the
+average ranks. Because mean-rank post-hoc tests depend on the pool of compared models~\cite{benavoli2016meanranks}, our
+pairwise conclusions rely on two-sided Wilcoxon signed-rank tests~\cite{wilcoxon1945} of CS-LOO-RVFL against each
+model over the 49 datasets, with Holm's correction~\cite{holm1979} applied separately within the 19 competitors and
+within the six ablations ($\alpha=0.05$); we also report wins, ties and losses.
+
+\subsection{Pre-specified evaluation gate}
+\label{sec:gate}
+Before the full study was run, we fixed four criteria in code and ran them on the first repetition of the outer
+cross-validation (identical folds to repetition 1 of the full study) together with the LOO study of
+Section~\ref{sec:loostudy}; the full study was to start only if all four held. \textbf{C1}: CS-LOO-RVFL is
+significantly better in G-mean than GB-RVFL and GE-IFRVFL-CIL. \textbf{C2}: it has the best average G-mean rank among
+itself and the 19 competitors, and no competitor is significantly better in G-mean or ROC-AUC. \textbf{C3}: exact-LOO
+selection is (a) significantly better than 3-fold selection, (b) not significantly worse than 10-fold selection, and
+(c) at least five times faster than 10-fold selection. \textbf{M}: the unit tests of Propositions~\ref{prop:loo}
+and~\ref{prop:eigpath} (exact equality with brute-force refits) pass. The outcome is reported in
+Section~\ref{sec:gateresult}.
+
+\subsection{Implementation}
+All models are implemented in Python with NumPy, SciPy, scikit-learn~\cite{pedregosa2011sklearn} and
+imbalanced-learn~\cite{lemaitre2017imblearn}, together with XGBoost, LightGBM and CatBoost. The experiments ran on
+GitHub-hosted runners (one job per dataset and repetition, each model on one CPU core); training times are therefore
+comparable across models but not across studies. Of the 63,700 outer tasks, 63,686 completed; 14 RUSBoost tasks on
+datasets with very few minority samples failed because the first boosting round was no better than chance, and are
+excluded.
