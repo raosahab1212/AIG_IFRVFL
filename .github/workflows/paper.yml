@@ -55,6 +55,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f manuscript/main.pdf manuscript/highlights.pdf manuscript/tables manuscript/figures
-          git commit -q -m "Build manuscript PDF [skip ci]" || exit 0
+          git commit -q -m "Build manuscript PDF" || exit 0   # pushes with GITHUB_TOKEN never start new workflow runs
           git pull -q --rebase origin "${GITHUB_REF_NAME}"
           git push -q origin "HEAD:${GITHUB_REF_NAME}"
