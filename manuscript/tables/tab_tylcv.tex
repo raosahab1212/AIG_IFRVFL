@@ -1,0 +1,43 @@
+\begin{table}[t]
+\centering
+\caption{TYLCV virulence case study (450 sequence descriptors; mild strains = minority). Left: 5$\times$10-fold CV on the training set (1,896 ORFs, IR 8.98). Right: models tuned on the training set and evaluated on the independent, group-aware test set (474 ORFs, IR 12.54); mean $\pm$ SD over 5 seeds (\%). Sorted by CV G-mean. Last row: best single-embedding model reported for the same test set in~\cite{bupi2026deeptylcv} (protein-language-model embeddings, not comparable feature-for-feature).}
+\label{tab:tylcv}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{Training set, 5$\times$10-fold CV} & \multicolumn{4}{c}{Independent test set} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-7}
+Model & G-mean & ROC-AUC & G-mean & BAcc & ROC-AUC & MCC \\
+\midrule
+Extra Trees (bal.) & 79.59 & 88.97 & 81.17 $\pm$ 1.68 & 81.46 $\pm$ 1.56 & 92.98 $\pm$ 0.63 & 44.34 $\pm$ 2.81 \\
+CatBoost (bal.) & 78.67 & 89.02 & 83.52 $\pm$ 0.94 & 83.58 $\pm$ 0.90 & 93.36 $\pm$ 0.70 & 44.95 $\pm$ 2.13 \\
+Balanced RF & 78.34 & 88.20 & 83.99 $\pm$ 2.21 & 84.03 $\pm$ 2.20 & 92.20 $\pm$ 0.34 & 42.88 $\pm$ 2.39 \\
+RBF-SVM (bal.) & 77.54 & 87.20 & 79.46 $\pm$ 3.42 & 79.83 $\pm$ 3.06 & 87.74 $\pm$ 2.34 & 40.68 $\pm$ 3.17 \\
+LR (bal.) & 76.81 & 87.05 & 80.48 $\pm$ 2.04 & 80.68 $\pm$ 1.87 & 88.56 $\pm$ 1.24 & 41.21 $\pm$ 2.20 \\
++ granular IF & 76.72 & 85.32 & 79.46 $\pm$ 1.05 & 79.55 $\pm$ 1.05 & 86.48 $\pm$ 0.94 & 37.83 $\pm$ 2.05 \\
+SMOTE-SVM & 76.70 & 86.45 & 80.98 $\pm$ 2.89 & 81.21 $\pm$ 2.68 & 90.17 $\pm$ 2.33 & 40.51 $\pm$ 6.65 \\
+CS-LOO - cost selection & 76.55 & 85.68 & 79.22 $\pm$ 2.25 & 79.26 $\pm$ 2.20 & 87.48 $\pm$ 1.68 & 35.84 $\pm$ 2.93 \\
+\textbf{CS-LOO-RVFL} & 76.50 & 85.70 & 79.80 $\pm$ 0.65 & 79.84 $\pm$ 0.65 & 88.44 $\pm$ 1.05 & 37.44 $\pm$ 1.37 \\
+CS-LOO - threshold & 76.35 & 85.53 & 79.70 $\pm$ 1.38 & 79.83 $\pm$ 1.30 & 86.86 $\pm$ 0.57 & 38.89 $\pm$ 1.64 \\
+RUSBoost & 76.31 & 85.46 & 81.90 $\pm$ 2.21 & 82.21 $\pm$ 2.06 & 91.97 $\pm$ 0.73 & 37.59 $\pm$ 4.52 \\
+w/o LOO selection & 76.25 & 85.32 & 81.37 $\pm$ 1.43 & 81.41 $\pm$ 1.43 & 89.89 $\pm$ 0.34 & 38.14 $\pm$ 1.71 \\
+AIG-IFRVFL & 76.22 & 85.24 & 79.25 $\pm$ 1.60 & 79.39 $\pm$ 1.55 & 87.72 $\pm$ 2.13 & 38.15 $\pm$ 2.39 \\
+w/o ensemble & 76.01 & 85.48 & 79.23 $\pm$ 2.25 & 79.31 $\pm$ 2.20 & 87.31 $\pm$ 3.05 & 36.93 $\pm$ 3.16 \\
+XGBoost (bal.) & 75.96 & 87.49 & 80.09 $\pm$ 0.31 & 80.17 $\pm$ 0.34 & 89.99 $\pm$ 0.90 & 37.56 $\pm$ 2.93 \\
+CW-RVFL & 75.75 & 85.14 & 79.06 $\pm$ 1.34 & 79.18 $\pm$ 1.28 & 88.09 $\pm$ 2.24 & 37.61 $\pm$ 1.72 \\
+CS-LOO - class cost & 75.19 & 83.69 & 79.28 $\pm$ 1.10 & 79.31 $\pm$ 1.09 & 88.37 $\pm$ 0.55 & 35.69 $\pm$ 1.47 \\
+RF (bal.) & 74.74 & 88.35 & 81.98 $\pm$ 1.11 & 82.38 $\pm$ 1.01 & 92.67 $\pm$ 0.31 & 48.39 $\pm$ 1.66 \\
+LightGBM (bal.) & 74.45 & 87.74 & 82.11 $\pm$ 1.49 & 82.32 $\pm$ 1.13 & 91.30 $\pm$ 0.07 & 44.47 $\pm$ 1.97 \\
+AdaBoost (bal.) & 74.41 & 85.25 & 80.54 $\pm$ 0.00 & 80.55 $\pm$ 0.00 & 89.68 $\pm$ 0.00 & 37.73 $\pm$ 0.00 \\
+EasyEnsemble & 72.46 & 84.22 & 79.38 $\pm$ 1.48 & 79.89 $\pm$ 1.45 & 90.02 $\pm$ 0.29 & 33.29 $\pm$ 2.20 \\
+GE-IFRVFL-CIL & 72.16 & 83.10 & 75.56 $\pm$ 8.31 & 76.64 $\pm$ 7.18 & 86.99 $\pm$ 1.53 & 37.40 $\pm$ 9.90 \\
+SMOTE-LightGBM & 70.86 & 87.41 & 76.73 $\pm$ 2.60 & 78.21 $\pm$ 1.97 & 91.14 $\pm$ 0.48 & 47.05 $\pm$ 2.59 \\
+IF-RVFL & 66.25 & 81.38 & 66.58 $\pm$ 8.95 & 71.20 $\pm$ 4.75 & 83.14 $\pm$ 9.21 & 41.70 $\pm$ 4.49 \\
+RVFL & 63.65 & 82.61 & 64.37 $\pm$ 1.00 & 70.14 $\pm$ 0.67 & 86.52 $\pm$ 2.08 & 48.49 $\pm$ 2.23 \\
+GB-RVFL & 59.97 & 72.86 & 62.25 $\pm$ 5.76 & 65.43 $\pm$ 6.33 & 76.23 $\pm$ 6.93 & 25.58 $\pm$ 15.73 \\
+\midrule
+PTAB embedding~\cite{bupi2026deeptylcv} & & & & 86.77 & 94.86 & 47.67 \\
+\bottomrule
+\end{tabular}
+\end{table}

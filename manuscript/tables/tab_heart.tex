@@ -1,0 +1,33 @@
+\begin{table}[t]
+\centering
+\caption{Heart-failure mortality (299 patients, 96 deaths, IR 2.11): mean $\pm$ standard deviation over 10 folds (\%), same protocol and competitors as the main study; sorted by G-mean.}
+\label{tab:heart}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrr}
+\toprule
+Model & G-mean & BAcc & ROC-AUC & PR-AUC & F$_1$ \\
+\midrule
+Extra Trees (bal.) & 82.29 $\pm$ 7.94 & 82.92 $\pm$ 7.00 & 89.57 $\pm$ 7.34 & 83.85 $\pm$ 9.24 & 76.09 $\pm$ 9.48 \\
+RF (bal.) & 81.86 $\pm$ 9.40 & 82.63 $\pm$ 8.50 & 91.49 $\pm$ 5.04 & 85.05 $\pm$ 9.14 & 75.61 $\pm$ 11.62 \\
+RUSBoost & 81.27 $\pm$ 8.48 & 81.63 $\pm$ 8.10 & 89.73 $\pm$ 5.47 & 83.22 $\pm$ 7.60 & 74.17 $\pm$ 10.66 \\
+LightGBM (bal.) & 81.21 $\pm$ 7.85 & 81.67 $\pm$ 7.10 & 90.28 $\pm$ 4.65 & 84.32 $\pm$ 7.73 & 74.27 $\pm$ 9.56 \\
+Balanced RF & 80.45 $\pm$ 7.79 & 81.18 $\pm$ 7.10 & 90.61 $\pm$ 4.89 & 83.39 $\pm$ 9.38 & 72.98 $\pm$ 9.13 \\
+EasyEnsemble & 80.35 $\pm$ 9.87 & 81.19 $\pm$ 8.91 & 89.39 $\pm$ 6.71 & 84.08 $\pm$ 8.13 & 73.04 $\pm$ 11.76 \\
+CatBoost (bal.) & 79.81 $\pm$ 8.70 & 80.58 $\pm$ 7.97 & 90.72 $\pm$ 5.47 & 84.14 $\pm$ 8.02 & 73.16 $\pm$ 11.25 \\
+AdaBoost (bal.) & 78.91 $\pm$ 9.11 & 80.25 $\pm$ 7.58 & 88.56 $\pm$ 6.09 & 82.78 $\pm$ 7.13 & 72.03 $\pm$ 10.28 \\
+SMOTE-LightGBM & 78.59 $\pm$ 7.27 & 79.06 $\pm$ 6.82 & 90.09 $\pm$ 5.63 & 83.29 $\pm$ 8.38 & 71.10 $\pm$ 9.07 \\
+XGBoost (bal.) & 78.45 $\pm$ 9.60 & 79.68 $\pm$ 8.16 & 89.11 $\pm$ 6.45 & 81.24 $\pm$ 9.35 & 71.52 $\pm$ 11.33 \\
+\textbf{CS-LOO-RVFL} & 77.98 $\pm$ 8.76 & 78.80 $\pm$ 8.10 & 85.62 $\pm$ 8.12 & 80.26 $\pm$ 8.39 & 70.48 $\pm$ 10.21 \\
+RBF-SVM (bal.) & 77.90 $\pm$ 9.93 & 78.71 $\pm$ 9.55 & 85.19 $\pm$ 8.04 & 79.33 $\pm$ 7.60 & 69.60 $\pm$ 11.30 \\
+AIG-IFRVFL & 77.02 $\pm$ 11.46 & 77.71 $\pm$ 10.86 & 84.03 $\pm$ 9.32 & 76.93 $\pm$ 9.98 & 68.47 $\pm$ 13.58 \\
+LR (bal.) & 76.69 $\pm$ 9.45 & 77.22 $\pm$ 9.34 & 86.08 $\pm$ 8.16 & 80.03 $\pm$ 9.22 & 68.18 $\pm$ 11.17 \\
+GB-RVFL & 76.68 $\pm$ 6.29 & 77.51 $\pm$ 5.47 & 84.61 $\pm$ 6.22 & 77.41 $\pm$ 6.30 & 69.08 $\pm$ 7.58 \\
+CW-RVFL & 76.33 $\pm$ 12.54 & 77.06 $\pm$ 12.15 & 84.86 $\pm$ 8.41 & 77.96 $\pm$ 8.48 & 68.09 $\pm$ 14.91 \\
+RVFL & 75.63 $\pm$ 12.41 & 77.69 $\pm$ 10.18 & 86.04 $\pm$ 8.11 & 78.75 $\pm$ 9.07 & 68.86 $\pm$ 15.09 \\
+SMOTE-SVM & 74.62 $\pm$ 9.74 & 74.95 $\pm$ 9.63 & 85.12 $\pm$ 8.31 & 79.05 $\pm$ 9.30 & 65.44 $\pm$ 11.56 \\
+GE-IFRVFL-CIL & 71.90 $\pm$ 9.51 & 73.58 $\pm$ 8.55 & 82.87 $\pm$ 8.78 & 76.42 $\pm$ 9.39 & 63.68 $\pm$ 12.36 \\
+IF-RVFL & 61.54 $\pm$ 13.90 & 67.05 $\pm$ 9.83 & 78.29 $\pm$ 9.97 & 68.56 $\pm$ 11.16 & 51.66 $\pm$ 16.63 \\
+\bottomrule
+\end{tabular}
+\end{table}

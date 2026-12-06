@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\caption{Ablations: CS-LOO-RVFL minus the variant with one ingredient changed (percentage points; positive: the ingredient helps), wins/ties/losses over the 49 datasets. $^{*}$: significant after Holm correction over the six ablations (Wilcoxon, $\alpha=0.05$).}
+\label{tab:ablation}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{4.2cm}rrrrr}
+\toprule
+Variant & G-mean & BAcc & ROC-AUC & PR-AUC & F$_1$ \\
+\midrule
+one network instead of five & +0.77$^{*}$ {\scriptsize(37/1/11)} & +0.49$^{*}$ {\scriptsize(36/1/12)} & +0.23$^{*}$ {\scriptsize(32/3/14)} & +0.67$^{*}$ {\scriptsize(33/3/13)} & +1.20$^{*}$ {\scriptsize(38/1/10)} \\
+$\lambda,\alpha$, threshold by inner 3-fold search & -0.08 {\scriptsize(28/0/21)} & +0.03 {\scriptsize(30/0/19)} & +0.18$^{*}$ {\scriptsize(38/1/10)} & +0.63$^{*}$ {\scriptsize(38/1/10)} & +2.32$^{*}$ {\scriptsize(35/0/14)} \\
+argmax decision; LOO selects $\lambda,\alpha$ & +0.47 {\scriptsize(28/3/18)} & +0.43 {\scriptsize(28/3/18)} & +0.18 {\scriptsize(24/4/21)} & +0.86 {\scriptsize(22/4/23)} & +2.06 {\scriptsize(26/3/20)} \\
+$\alpha=1$ fixed (inverse frequency) & +0.10 {\scriptsize(26/1/22)} & +0.19 {\scriptsize(24/1/24)} & -0.01 {\scriptsize(23/4/22)} & -0.15 {\scriptsize(24/3/22)} & +1.40$^{*}$ {\scriptsize(33/0/16)} \\
+$\alpha=0$; imbalance handled by the threshold & +0.20 {\scriptsize(28/2/19)} & +0.26 {\scriptsize(29/2/18)} & +0.12 {\scriptsize(27/2/20)} & +0.14 {\scriptsize(24/2/23)} & +2.44$^{*}$ {\scriptsize(31/2/16)} \\
+granular-ball IF trust weights added & +0.13 {\scriptsize(23/3/23)} & +0.04 {\scriptsize(21/3/25)} & -0.03 {\scriptsize(25/3/21)} & +0.08 {\scriptsize(24/3/22)} & +0.27 {\scriptsize(23/3/23)} \\
+\bottomrule
+\end{tabular}
+\end{table}
