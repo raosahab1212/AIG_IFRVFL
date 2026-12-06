@@ -2,10 +2,13 @@
 \centering
 \caption{Selection of $\lambda$ and $\alpha$ for a single network with 100 hidden units (49 datasets, 10-fold CV; test-fold metrics, \%). Regret: G-mean of the per-dataset oracle (the fixed grid setting with the best test G-mean) minus that of the rule. Time: mean selection time per training fold.}
 \label{tab:loostudy}
-\small
+\footnotesize
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lrrrrrr}
 \toprule
-Selection rule & G-mean & ROC-AUC & Mean regret & Median regret & Time (s) & Cost ratio \\
+ & & & \multicolumn{2}{c}{Regret} & & \\
+\cmidrule(lr){4-5}
+Selection rule & G-mean & ROC-AUC & mean & median & Time (s) & Cost \\
 \midrule
 LOO & 83.42 & 91.06 & 2.44 & 1.72 & 0.058 & 1.0$\times$ \\
 3-fold CV & 82.54 & 90.93 & 3.32 & 1.98 & 1.113 & 19.1$\times$ \\

@@ -66,8 +66,10 @@ NAME = {
     "SMOTE-LightGBM": r"SMOTE + LightGBM~\cite{chawla2002smote}",
 }
 SHORT = {  # names without citations, for the compact tables
-    PROPOSED: r"\textbf{CS-LOO-RVFL}", "CS-LOO - ensemble": "w/o ensemble", "CS-LOO - LOO selection": "w/o LOO selection",
-    "CS-LOO + granular IF": "+ granular IF", "AIG-IFRVFL (GIF)": "AIG-IFRVFL", "CatBoost (balanced)": "CatBoost (bal.)",
+    PROPOSED: r"\textbf{CS-LOO-RVFL}", "CS-LOO - ensemble": "CS-LOO w/o ensemble",
+    "CS-LOO - LOO selection": "CS-LOO w/o LOO selection", "CS-LOO - threshold": "CS-LOO w/o threshold",
+    "CS-LOO - cost selection": r"CS-LOO, $\alpha=1$ fixed", "CS-LOO - class cost": r"CS-LOO, $\alpha=0$",
+    "CS-LOO + granular IF": "CS-LOO + granular IF", "AIG-IFRVFL (GIF)": "AIG-IFRVFL", "CatBoost (balanced)": "CatBoost (bal.)",
     "Extra Trees (balanced)": "Extra Trees (bal.)", "SVM-RBF (balanced)": "RBF-SVM (bal.)", "LR (balanced)": "LR (bal.)",
     "AdaBoost (balanced)": "AdaBoost (bal.)", "XGBoost (balanced)": "XGBoost (bal.)",
     "LightGBM (balanced)": "LightGBM (bal.)", "RF (balanced)": "RF (bal.)", "SMOTE-SVM": "SMOTE-SVM",
@@ -185,12 +187,12 @@ lines = [r"\begin{table}[p]", r"\centering",
          r"\caption{CS-LOO-RVFL against each competing model over the 49 datasets: mean difference in percentage points "
          r"(CS-LOO-RVFL minus competitor) and, in parentheses, wins/ties/losses. $^{*}$: significant after Holm "
          r"correction over the 19 competitors (two-sided Wilcoxon signed-rank test, $\alpha=0.05$).}",
-         r"\label{tab:wilcoxon}", r"\scriptsize", r"\setlength{\tabcolsep}{3pt}",
+         r"\label{tab:wilcoxon}", r"\setlength{\tabcolsep}{3pt}", r"\resizebox{\textwidth}{!}{%",
          r"\begin{tabular}{l" + "r" * len(METRICS) + "}", r"\toprule",
          "Competitor & " + " & ".join(lbl for _, lbl in METRICS) + r" \\", r"\midrule"]
 for m in order:
     lines.append(f"{short(m)} & " + " & ".join(cell_w(W[k].loc[m]) for k, _ in METRICS) + r" \\")
-lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
+lines += [r"\bottomrule", r"\end{tabular}}", r"\end{table}"]
 write("tab_wilcoxon.tex", "\n".join(lines))
 
 # ablations
@@ -201,12 +203,12 @@ lines = [r"\begin{table}[t]", r"\centering",
          r"\caption{Ablations: CS-LOO-RVFL minus the variant with one ingredient changed (percentage points; positive: "
          r"the ingredient helps), wins/ties/losses over the 49 datasets. $^{*}$: significant after Holm correction "
          r"over the six ablations (Wilcoxon, $\alpha=0.05$).}",
-         r"\label{tab:ablation}", r"\scriptsize", r"\setlength{\tabcolsep}{3pt}",
-         r"\begin{tabular}{p{4.2cm}" + "r" * len(METRICS) + "}", r"\toprule",
+         r"\label{tab:ablation}", r"\setlength{\tabcolsep}{3pt}", r"\resizebox{\textwidth}{!}{%",
+         r"\begin{tabular}{l" + "r" * len(METRICS) + "}", r"\toprule",
          "Variant & " + " & ".join(lbl for _, lbl in METRICS) + r" \\", r"\midrule"]
 for m in ABLATIONS:
     lines.append(f"{ABLATION_TEXT[m]} & " + " & ".join(cell_w(WA[k].loc[m]) for k, _ in METRICS) + r" \\")
-lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
+lines += [r"\bottomrule", r"\end{tabular}}", r"\end{table}"]
 write("tab_ablation.tex", "\n".join(lines))
 
 # per-dataset G-mean (appendix)
@@ -215,20 +217,23 @@ KEY = [PROPOSED, "CatBoost (balanced)", "Balanced RF", "EasyEnsemble", "SMOTE-SV
 info = pd.read_csv(DATA / "all_main" / "datasets.csv").set_index("dataset")
 P = 100 * dataset_means(ok, "gmean1", KEY)
 P = P.loc[info.sort_values("IR").index.intersection(P.index)]
-lines = [r"\begin{footnotesize}", r"\setlength{\tabcolsep}{3pt}",
+ABBR = {PROPOSED: "CS-LOO", "CatBoost (balanced)": "CatB.", "Balanced RF": "BRF", "EasyEnsemble": "EasyE.",
+        "SMOTE-SVM": "SM-SVM", "CW-RVFL": "CW-RVFL", "GE-IFRVFL-CIL": "GE-IF", "GB-RVFL": "GB-RVFL"}
+lines = [r"\begin{scriptsize}", r"\setlength{\tabcolsep}{2.5pt}",
          r"\begin{longtable}{lr" + "r" * len(KEY) + "}",
-         r"\caption{G-mean (\%) per dataset, mean over 5$\times$10 folds, for CS-LOO-RVFL and seven competitors; datasets "
-         r"sorted by imbalance ratio (IR). Bold: best in the row.}\label{tab:perdataset}\\",
-         r"\toprule", "Dataset & IR & " + " & ".join(short(m).replace(r"\textbf{CS-LOO-RVFL}", "CS-LOO") for m in KEY)
+         r"\caption{G-mean (\%) per dataset, mean over 5$\times$10 folds, for CS-LOO-RVFL and seven competitors (CatB.: "
+         r"CatBoost with class weights; BRF: balanced random forest; EasyE.: EasyEnsemble; SM-SVM: SMOTE + RBF-SVM; "
+         r"GE-IF: GE-IFRVFL-CIL); datasets sorted by imbalance ratio (IR). Bold: best in the row.}\label{tab:perdataset}\\",
+         r"\toprule", "Dataset & IR & " + " & ".join(ABBR[m] for m in KEY)
          + r" \\", r"\midrule", r"\endfirsthead",
-         r"\toprule", "Dataset & IR & " + " & ".join(short(m).replace(r"\textbf{CS-LOO-RVFL}", "CS-LOO") for m in KEY)
+         r"\toprule", "Dataset & IR & " + " & ".join(ABBR[m] for m in KEY)
          + r" \\", r"\midrule", r"\endhead", r"\bottomrule", r"\endfoot"]
 for ds, row in P.iterrows():
     b = row.max()
     cells = [rf"\textbf{{{v:.2f}}}" if abs(v - b) < 1e-9 else f"{v:.2f}" for v in row.values]
     lines.append(ds.replace("_", r"\_") + f" & {info.loc[ds, 'IR']:.2f} & " + " & ".join(cells) + r" \\")
 lines += [r"\midrule", "Mean & & " + " & ".join(f"{v:.2f}" for v in P.mean().values) + r" \\",
-          r"\end{longtable}", r"\end{footnotesize}"]
+          r"\end{longtable}", r"\end{scriptsize}"]
 write("tab_perdataset.tex", "\n".join(lines))
 FACTS["per_dataset_best_counts"] = (P.eq(P.max(axis=1), axis=0)).sum().to_dict()
 
@@ -291,8 +296,9 @@ lines = [r"\begin{table}[t]", r"\centering",
          r"\caption{Selection of $\lambda$ and $\alpha$ for a single network with 100 hidden units (49 datasets, 10-fold "
          r"CV; test-fold metrics, \%). Regret: G-mean of the per-dataset oracle (the fixed grid setting with the best "
          r"test G-mean) minus that of the rule. Time: mean selection time per training fold.}",
-         r"\label{tab:loostudy}", r"\small", r"\begin{tabular}{lrrrrrr}", r"\toprule",
-         r"Selection rule & G-mean & ROC-AUC & Mean regret & Median regret & Time (s) & Cost ratio \\", r"\midrule"]
+         r"\label{tab:loostudy}", r"\footnotesize", r"\setlength{\tabcolsep}{4pt}", r"\begin{tabular}{lrrrrrr}",
+         r"\toprule", r" & & & \multicolumn{2}{c}{Regret} & & \\", r"\cmidrule(lr){4-5}",
+         r"Selection rule & G-mean & ROC-AUC & mean & median & Time (s) & Cost \\", r"\midrule"]
 for meth, g, a, rg, md, t in sel_rows:
     lines.append(f"{meth.replace(' selection', '')} & {g:.2f} & {a:.2f} & {rg:.2f} & {md:.2f} & {t:.3f} & "
                  f"{t / t_loo:.1f}$\\times$ \\\\")
