@@ -4,6 +4,7 @@
 \label{tab:main}
 \scriptsize
 \setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{lrrrrrr}
 \toprule
 Model & G-mean & BAcc & ROC-AUC & PR-AUC & F$_1$ & Time \\
@@ -43,4 +44,5 @@ SMOTE + RBF-SVM~\cite{chawla2002smote} & 82.64 (11.81) & 85.07 (11.93) & 90.81 (
 SMOTE + LightGBM~\cite{chawla2002smote} & 73.51 (18.40) & 80.99 (17.91) & 90.50 (14.64) & 68.72 (12.57) & 60.40 (9.09) & 10.20 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}

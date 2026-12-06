@@ -92,6 +92,10 @@ def short(m):
 
 
 def write(name, text):
+    """Write a table; a float that would be wider than the text is scaled down to the text width (adjustbox)."""
+    if "\\begin{tabular}" in text and "resizebox" not in text and "longtable" not in text:
+        text = text.replace("\\begin{tabular}", "\\begin{adjustbox}{max width=\\textwidth}\n\\begin{tabular}", 1)
+        text = text.replace("\\end{tabular}", "\\end{tabular}\n\\end{adjustbox}", 1)
     (OUT / name).write_text(text + "\n", encoding="utf-8")
 
 
@@ -219,7 +223,7 @@ P = 100 * dataset_means(ok, "gmean1", KEY)
 P = P.loc[info.sort_values("IR").index.intersection(P.index)]
 ABBR = {PROPOSED: "CS-LOO", "CatBoost (balanced)": "CatB.", "Balanced RF": "BRF", "EasyEnsemble": "EasyE.",
         "SMOTE-SVM": "SM-SVM", "CW-RVFL": "CW-RVFL", "GE-IFRVFL-CIL": "GE-IF", "GB-RVFL": "GB-RVFL"}
-lines = [r"\begin{scriptsize}", r"\setlength{\tabcolsep}{2.5pt}",
+lines = [r"\begin{landscape}", r"\begin{footnotesize}", r"\setlength{\tabcolsep}{4pt}",
          r"\begin{longtable}{lr" + "r" * len(KEY) + "}",
          r"\caption{G-mean (\%) per dataset, mean over 5$\times$10 folds, for CS-LOO-RVFL and seven competitors (CatB.: "
          r"CatBoost with class weights; BRF: balanced random forest; EasyE.: EasyEnsemble; SM-SVM: SMOTE + RBF-SVM; "
@@ -233,7 +237,7 @@ for ds, row in P.iterrows():
     cells = [rf"\textbf{{{v:.2f}}}" if abs(v - b) < 1e-9 else f"{v:.2f}" for v in row.values]
     lines.append(ds.replace("_", r"\_") + f" & {info.loc[ds, 'IR']:.2f} & " + " & ".join(cells) + r" \\")
 lines += [r"\midrule", "Mean & & " + " & ".join(f"{v:.2f}" for v in P.mean().values) + r" \\",
-          r"\end{longtable}", r"\end{scriptsize}"]
+          r"\end{longtable}", r"\end{footnotesize}", r"\end{landscape}"]
 write("tab_perdataset.tex", "\n".join(lines))
 FACTS["per_dataset_best_counts"] = (P.eq(P.max(axis=1), axis=0)).sum().to_dict()
 
