@@ -1,8 +1,17 @@
 # Case study data: TYLCV virulence (severe vs mild strains)
 
-`tylcv_train.arff.gz` (1,896 ORFs: 1,706 severe = `Protein-A`, 190 mild = `Protein-B`) and `tylcv_test.arff.gz`
-(474 ORFs: 439 severe, 35 mild) hold 450 numeric sequence descriptors per open reading frame of tomato yellow leaf
-curl virus genomes. The split is the group-aware training / independent test split of
+`tylcv_train.fasta.gz` (1,896 ORFs: 1,706 severe, 190 mild) and `tylcv_test.fasta.gz` (474 ORFs: 439 severe,
+35 mild) hold the ORF protein sequences of tomato yellow leaf curl virus genomes, labelled in the header
+(`Severe_<ORF>_<accession>_<ORF>` / `Mild_...`). `tylcv_train.arff.gz` and `tylcv_test.arff.gz` hold 450 numeric
+sequence descriptors per ORF, in the same row order.
+
+**Label correction.** The class column of the ARFF files is not aligned with its rows: it lists all `Protein-A`
+(severe) rows first and all `Protein-B` (mild) rows last, whereas the mild ORFs are interleaved in the row order.
+That mislabels 18.2% of the training and 13.5% of the test ORFs and leaves no detectable signal (all models at
+chance level). `run_case_study.py` therefore takes the labels from the FASTA headers and verifies the row order by
+recomputing each sequence's amino-acid composition (it must equal the first 20 descriptor columns).
+
+The split is the group-aware training / independent test split of
 
 > N. Bupi, H. Sangaraju, D. T. Tran, V. K. Sangaraju, H. Im, M. Kim, S. Lee, B. Manavalan, "DeepTYLCV: an
 > interpretable and experimentally validated AI model for predicting virulence of different tomato yellow leaf curl

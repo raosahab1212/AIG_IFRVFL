@@ -55,11 +55,49 @@ def read_arff(path):
     return X, y
 
 
+AA = "ARNDCQEGHILKMFPSTWYV"            # order of the first 20 ARFF columns (amino-acid composition, %)
+
+
+def read_fasta(path):
+    recs, head, seq = [], None, []
+    with gzip.open(path, "rt") as fh:
+        for line in fh:
+            line = line.strip()
+            if line.startswith(">"):
+                if head is not None:
+                    recs.append((head, "".join(seq)))
+                head, seq = line[1:], []
+            elif line:
+                seq.append(line)
+    recs.append((head, "".join(seq)))
+    return recs
+
+
+def load_part(part):
+    """Descriptors from the ARFF file, labels from the FASTA headers ('Severe_...' / 'Mild_...').
+
+    The class column of the distributed ARFF files is not aligned with its rows (all 'Protein-A' first, then all
+    'Protein-B', while mild ORFs are interleaved in the row order), which mislabels 18% (train) / 13.5% (test) of
+    the ORFs.  The rows themselves follow the FASTA order: this is verified here by recomputing the amino-acid
+    composition of every sequence and comparing it with the first 20 descriptor columns."""
+    X, _ = read_arff(DATA / f"tylcv_{part}.arff.gz")
+    recs = read_fasta(DATA / f"tylcv_{part}.fasta.gz")
+    if len(recs) != len(X):
+        raise ValueError(f"{part}: {len(recs)} sequences but {len(X)} descriptor rows")
+    aac = np.array([[100.0 * s.count(a) / max(len(s), 1) for a in AA] for _, s in recs])
+    if np.abs(aac - X[:, :20]).max() > 1e-3:
+        raise ValueError(f"{part}: descriptor rows are not in FASTA order")
+    y = np.array([0 if h.lower().startswith("severe") else 1 if h.lower().startswith("mild") else -1 for h, _ in recs])
+    if (y < 0).any():
+        raise ValueError(f"{part}: header without Severe/Mild label")
+    return X, y
+
+
 def load():
-    X_tr, y_tr = read_arff(DATA / "tylcv_train.arff.gz")
-    X_te, y_te = read_arff(DATA / "tylcv_test.arff.gz")
-    classes = np.unique(y_tr)
-    return X_tr, np.searchsorted(classes, y_tr), X_te, np.searchsorted(classes, y_te), classes
+    """(X_train, y_train, X_test, y_test, class names); class 1 = mild (minority, positive)."""
+    X_tr, y_tr = load_part("train")
+    X_te, y_te = load_part("test")
+    return X_tr, y_tr, X_te, y_te, np.array(["severe", "mild"])
 
 
 def task(part, rep, fold, X_tr, y_tr, X_te, y_te, name, seed, n_iter, all_models):
