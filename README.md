@@ -2,8 +2,8 @@
 
 This repository contains the code and the experimental results of the paper
 
-> P. Yadav and A. K. Tiwari, "Closed-form leave-one-out self-tuning of cost-sensitive random vector functional link
-> networks for imbalanced classification," manuscript, 2026 (working title).
+> P. Yadav and A. K. Tiwari, "Exact leave-one-out self-tuning of cost-sensitive random vector functional link networks
+> for imbalanced classification," manuscript, 2026.
 
 If you use this code, please cite the paper (the citation will be updated after publication).
 
