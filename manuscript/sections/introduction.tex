@@ -34,7 +34,7 @@ The answer is CS-LOO-RVFL. For a fixed random hidden layer, the leave-one-out (L
 solution are available in closed form~\cite{allen1974press,cawley2004loo}. We use them to select the ridge constant,
 the class-cost exponent and the decision threshold inside the model by the exact LOO G-mean, the metric that the
 imbalance literature uses to balance the two class recalls. With one eigendecomposition per class-cost value, the
-LOO outputs of the whole regularisation path cost $O(NP)$ per value, so the internal selection is cheaper than a
+LOO outputs of the whole regularisation path cost $O(NPC)$ per value, so the internal selection is cheaper than a
 single 3-fold search. Five such self-tuned networks with different random hidden layers are averaged.
 
 The contributions are as follows.
@@ -55,8 +55,8 @@ The contributions are as follows.
   experiments in an evaluation gate, which we report in full, including the criterion that failed.
 \item \textbf{Findings.} CS-LOO-RVFL has the best average G-mean rank of the 26 models and is never significantly
   worse than any competitor on any of five metrics. The seed ensemble and the LOO selection are the ingredients
-  that matter; the granular-ball IF weighting of our earlier model adds nothing on clean data but helps under heavy
-  random label noise. Balanced tree ensembles remain stronger in threshold-free ranking metrics and on the two
+  that matter; the granular-ball IF weighting of our earlier model adds nothing on clean data, although that earlier
+  model is more robust under heavy random label noise. Balanced tree ensembles remain stronger in threshold-free ranking metrics and on the two
   real-world datasets (Section~\ref{sec:results}).
 \end{itemize}
 

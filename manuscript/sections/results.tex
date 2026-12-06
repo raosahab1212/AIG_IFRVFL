@@ -148,7 +148,7 @@ the gate result; all other results in this paper come from the full study.
 \subsection{Robustness to label noise}
 \label{sec:noise}
 
-Following~\cite{xie2026iftsvm}, we flipped training labels inside each outer training fold, before tuning, and kept
+We flipped training labels inside each outer training fold, before tuning, and kept
 the test folds clean (one 10-fold CV, the same folds for all models, 15 models). Under \emph{random} noise a fraction
 $\eta\in\{5,10,20\}\%$ of all training labels is flipped, which mainly creates false minority labels; under
 \emph{minority} noise a fraction $\eta$ of the minority samples is relabelled as majority, which mimics missed positive
@@ -190,8 +190,7 @@ cause; Bupi et al.~\cite{bupi2026deeptylcv} assembled 2,370 open reading frames 
 severe or mild, with a group-aware split into a training set (1,896 ORFs, 190 mild, IR 8.98) and an independent test
 set (474 ORFs, 35 mild, IR 12.54) designed to prevent leakage between related ORFs. We used 450 numeric sequence
 descriptors per ORF: the amino-acid and dipeptide compositions, the compositions of eleven physicochemical residue
-groups and of their pairs, and eight further physicochemical descriptors. The class column of the
-descriptor files we received was not aligned with their rows: it listed all severe ORFs first, whereas the mild ORFs
+groups and of their pairs, and eight further physicochemical descriptors. In the descriptor files used here, the class column was not aligned with the rows: it listed all severe ORFs first, whereas the mild ORFs
 are interleaved in the row order, which mislabels 18.2\% of the training and 13.5\% of the test ORFs and leaves no
 detectable signal. We therefore took the labels from the headers of the sequence files and verified the row order by
 recomputing the amino-acid composition of every sequence, which matches the first 20 descriptors of every row.
