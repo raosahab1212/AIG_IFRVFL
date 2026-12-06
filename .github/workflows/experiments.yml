@@ -9,6 +9,7 @@
 #
 #   mode   paper = the gated study above; quick = smoke test of every stage on 4 datasets (gate not enforced)
 #   force  run stage 2 even if the gate fails (default false: the full study needs a passed gate)
+#   gate_run_id  reuse stage 1 of an earlier run (its repeat-0 and LOO-study artifacts) instead of recomputing it
 # Artifacts: "gate" (GATE.md, gate.json, stage-1 results) and "results" (everything, after stage 2).
 name: experiments
 
@@ -29,9 +30,14 @@ on:
         description: "run the full study even if the novelty gate fails"
         type: boolean
         default: false
+      gate_run_id:
+        description: "reuse stage 1 (repeat 0 + LOO study) of this earlier run id instead of recomputing it"
+        type: string
+        default: ""
 
 permissions:
   contents: read
+  actions: read          # download artifacts of an earlier run (gate_run_id)
 
 env:
   PYTHONUNBUFFERED: "1"
@@ -84,6 +90,7 @@ jobs:
   # ------------------------------------------------------------------ stage 1: novelty gate
   gate-main:
     needs: setup
+    if: inputs.gate_run_id == ''
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -113,6 +120,7 @@ jobs:
 
   loo-study:
     needs: setup
+    if: inputs.gate_run_id == ''
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -158,10 +166,14 @@ jobs:
         with:
           path: art
           pattern: main-*
+          run-id: ${{ inputs.gate_run_id || github.run_id }}
+          github-token: ${{ github.token }}
       - uses: actions/download-artifact@v4
         with:
           path: art
           pattern: loo-*
+          run-id: ${{ inputs.gate_run_id || github.run_id }}
+          github-token: ${{ github.token }}
       - id: gate
         run: |
           mkdir -p results/gate results/loo_study
@@ -292,6 +304,8 @@ jobs:
         with:
           path: art
           pattern: main-*
+          run-id: ${{ inputs.gate_run_id || github.run_id }}
+          github-token: ${{ github.token }}
       - uses: actions/download-artifact@v4
         with:
           path: art
