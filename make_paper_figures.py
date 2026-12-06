@@ -201,6 +201,34 @@ def fig_noise(nz, out):
     save(fig, out, "fig_noise")
 
 
+def fig_case_study(cs, out):
+    """TYLCV case study: independent test set, mean +- SD over 5 seeds (G-mean and MCC), models ordered by G-mean."""
+    T = cs[cs.part == "test"]
+    if T.empty:
+        return
+    g = T.groupby("model")[["gmean1", "mcc"]]
+    M, S = 100 * g.mean(), 100 * g.std().fillna(0)
+    order = M.gmean1.sort_values().index.tolist()
+    fig, axes = plt.subplots(1, 2, figsize=(9.5, 0.27 * len(order) + 1.4), sharey=True)
+    for ax, metric, label in zip(axes, ["gmean1", "mcc"], ["G-mean (%)", "MCC (x100)"]):
+        y = np.arange(len(order))
+        for yi, m in zip(y, order):
+            hl = m == PROPOSED
+            c = BLUE if hl else (AQUA if m in PROPOSED_MODELS else MUTED)
+            ax.plot([M.loc[m, metric] - S.loc[m, metric], M.loc[m, metric] + S.loc[m, metric]], [yi, yi], color=c, lw=2,
+                    solid_capstyle="round")
+            ax.plot(M.loc[m, metric], yi, "o", ms=8 if hl else 6, color=c, mec="white", mew=1.2, zorder=3)
+        ax.set_yticks(y); ax.set_yticklabels(order, fontsize=7.5); ax.grid(axis="y", visible=False)
+        ax.set_xlabel(label)
+    axes[0].set_title("TYLCV virulence, independent test set (474 ORFs, 35 mild)", fontsize=9, color=INK, loc="left")
+    axes[1].plot([], [], "o", color=BLUE, label=PROPOSED); axes[1].plot([], [], "o", color=AQUA, label="ablations")
+    axes[1].plot([], [], "o", color=MUTED, label="competitors"); axes[1].legend(fontsize=7.5, loc="lower right")
+    fig.text(0.01, -0.01, "Dots: mean over 5 seeds; bars: +- 1 SD. Same models, tuning and metrics as the benchmark study.",
+             fontsize=7.5, color=INK2)
+    fig.tight_layout()
+    save(fig, out, "fig_case_study")
+
+
 def main(root="results"):
     root = Path(root)
     out = root / "figures"; out.mkdir(parents=True, exist_ok=True)
@@ -219,6 +247,12 @@ def main(root="results"):
                 fig_ir(ok, models, pd.read_csv(info_csv), out)
             except Exception as exc:
                 print(f"fig_ir skipped: {type(exc).__name__}: {exc}")
+    cs_csv = root / "case_study" / "main_results.csv"
+    if cs_csv.exists():
+        try:
+            fig_case_study(load(cs_csv), out)
+        except Exception as exc:
+            print(f"fig_case_study skipped: {type(exc).__name__}: {exc}")
     noise_csv = root / "all_noise" / "main_results.csv"
     if noise_csv.exists():
         try:

@@ -132,6 +132,7 @@ each study. `compare_proposed.py` writes the paired comparison of the proposed m
 | `run_experiments.py` | Main cross-validation comparison, ablations and candidate variants |
 | `run_noise.py` | Label-noise robustness study (random and minority-only flips) |
 | `run_loo_study.py` | LOO selection vs k-fold CV vs oracle, selection cost, ensemble size |
+| `run_case_study.py` | Real-world case study: TYLCV virulence (DeepTYLCV data, `data_case_study/`), 5 x 10-fold CV and independent test set, same protocol |
 | `analyze_results.py` | Paper tables and statistical tests from a merged run (`PAPER_RESULTS.md`) |
 | `download_extra.py` | Downloads the 15 additional KEEL and UCI imbalanced datasets |
 | `run_sensitivity.py` | Ball-parameter study of the earlier model |

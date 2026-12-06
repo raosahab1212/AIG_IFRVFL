@@ -149,6 +149,9 @@ def main(root="results"):
         noise_study(load(root / "all_noise" / "main_results.csv"), lines)
     if (root / "application_proposed" / "main_results.csv").exists():
         application(load(root / "application_proposed" / "main_results.csv"), lines)
+    cs = root / "case_study" / "REPORT.md"
+    if cs.exists():
+        lines += ["\n" + cs.read_text(encoding="utf-8").replace("# ", "## ", 1)]
     gate = root / "gate" / "GATE.md"
     if gate.exists():
         lines += ["\n## Pre-registered novelty gate (reported as run; the full study was started after C3(a) failed, "
