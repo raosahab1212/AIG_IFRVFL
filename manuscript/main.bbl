@@ -1,0 +1,270 @@
+\begin{thebibliography}{10}
+\expandafter\ifx\csname url\endcsname\relax
+  \def\url#1{\texttt{#1}}\fi
+\expandafter\ifx\csname urlprefix\endcsname\relax\def\urlprefix{URL }\fi
+\expandafter\ifx\csname href\endcsname\relax
+  \def\href#1#2{#2} \def\path#1{#1}\fi
+
+\bibitem{he2009learning}
+H.~He, E.~A. Garcia, Learning from imbalanced data, IEEE Transactions on
+  Knowledge and Data Engineering 21~(9) (2009) 1263--1284.
+
+\bibitem{fernandez2018book}
+A.~Fern{\'a}ndez, S.~Garc{\'\i}a, M.~Galar, R.~C. Prati, B.~Krawczyk,
+  F.~Herrera, Learning from Imbalanced Data Sets, Springer, Cham, 2018.
+
+\bibitem{chawla2002smote}
+N.~V. Chawla, K.~W. Bowyer, L.~O. Hall, W.~P. Kegelmeyer, {SMOTE}: Synthetic
+  minority over-sampling technique, Journal of Artificial Intelligence Research
+  16 (2002) 321--357.
+
+\bibitem{zong2013welm}
+W.~Zong, G.-B. Huang, Y.~Chen, Weighted extreme learning machine for imbalance
+  learning, Neurocomputing 101 (2013) 229--242.
+
+\bibitem{batuwita2010fsvmcil}
+R.~Batuwita, V.~Palade, {FSVM-CIL}: Fuzzy support vector machines for class
+  imbalance learning, IEEE Transactions on Fuzzy Systems 18~(3) (2010)
+  558--571.
+
+\bibitem{elkan2001cost}
+C.~Elkan, The foundations of cost-sensitive learning, in: Proceedings of the
+  Seventeenth International Joint Conference on Artificial Intelligence
+  (IJCAI), 2001, pp. 973--977.
+
+\bibitem{chen2004brf}
+C.~Chen, A.~Liaw, L.~Breiman, Using random forest to learn imbalanced data,
+  Tech. Rep. 666, Department of Statistics, University of California, Berkeley
+  (2004).
+
+\bibitem{liu2009easyensemble}
+X.-Y. Liu, J.~Wu, Z.-H. Zhou, Exploratory undersampling for class-imbalance
+  learning, IEEE Transactions on Systems, Man, and Cybernetics, Part B
+  (Cybernetics) 39~(2) (2009) 539--550.
+
+\bibitem{seiffert2010rusboost}
+C.~Seiffert, T.~M. Khoshgoftaar, J.~Van~Hulse, A.~Napolitano, {RUSBoost}: A
+  hybrid approach to alleviating class imbalance, IEEE Transactions on Systems,
+  Man, and Cybernetics, Part A: Systems and Humans 40~(1) (2010) 185--197.
+
+\bibitem{lopez2013insight}
+V.~L{\'o}pez, A.~Fern{\'a}ndez, S.~Garc{\'\i}a, V.~Palade, F.~Herrera, An
+  insight into classification with imbalanced data: Empirical results and
+  current trends on using data intrinsic characteristics, Information Sciences
+  250 (2013) 113--141.
+
+\bibitem{napierala2010noisy}
+K.~Napiera{\l}a, J.~Stefanowski, S.~Wilk, Learning from imbalanced data in
+  presence of noisy and borderline examples, in: Rough Sets and Current Trends
+  in Computing (RSCTC), Vol. 6086 of Lecture Notes in Computer Science, 2010,
+  pp. 158--167.
+
+\bibitem{pao1994rvfl}
+Y.-H. Pao, G.-H. Park, D.~J. Sobajic, Learning and generalization
+  characteristics of the random vector functional-link net, Neurocomputing
+  6~(2) (1994) 163--180.
+
+\bibitem{zhang2016rvfl}
+L.~Zhang, P.~N. Suganthan, A comprehensive evaluation of random vector
+  functional link networks, Information Sciences 367--368 (2016) 1094--1105.
+
+\bibitem{malik2023rvfl}
+A.~K. Malik, R.~Gao, M.~A. Ganaie, M.~Tanveer, P.~N. Suganthan, Random vector
+  functional link network: Recent developments, applications, and future
+  directions, Applied Soft Computing 143 (2023) 110377.
+
+\bibitem{ganaie2024geifrvfl}
+M.~A. Ganaie, M.~Sajid, A.~K. Malik, M.~Tanveer, Graph embedded intuitionistic
+  fuzzy random vector functional link neural network for class imbalance
+  learning, IEEE Transactions on Neural Networks and Learning Systems 35~(9)
+  (2024) 11671--11680.
+
+\bibitem{sajid2025gbrvfl}
+M.~Sajid, A.~Quadir, M.~Tanveer, {GB-RVFL}: Fusion of randomized neural network
+  and granular ball computing, Pattern Recognition 159 (2025) 111142.
+
+\bibitem{allen1974press}
+D.~M. Allen, The relationship between variable selection and data augmentation
+  and a method for prediction, Technometrics 16~(1) (1974) 125--127.
+
+\bibitem{cawley2004loo}
+G.~C. Cawley, N.~L.~C. Talbot, Fast exact leave-one-out cross-validation of
+  sparse least-squares support vector machines, Neural Networks 17~(10) (2004)
+  1467--1475.
+
+\bibitem{collell2018threshold}
+G.~Collell, D.~Prelec, K.~R. Patil, A simple plug-in bagging ensemble based on
+  threshold-moving for classifying binary and multiclass imbalanced data,
+  Neurocomputing 275 (2018) 330--340.
+
+\bibitem{kubat1997}
+M.~Kubat, S.~Matwin, Addressing the curse of imbalanced training sets:
+  One-sided selection, in: Proceedings of the 14th International Conference on
+  Machine Learning (ICML), 1997, pp. 179--186.
+
+\bibitem{lin2002fsvm}
+C.-F. Lin, S.-D. Wang, Fuzzy support vector machines, IEEE Transactions on
+  Neural Networks 13~(2) (2002) 464--471.
+
+\bibitem{ha2013ifsvm}
+M.~Ha, C.~Wang, J.~Chen, The support vector machine based on intuitionistic
+  fuzzy number and kernel function, Soft Computing 17~(4) (2013) 635--641.
+
+\bibitem{rezvani2019iftsvm}
+S.~Rezvani, X.~Wang, F.~Pourpanah, Intuitionistic fuzzy twin support vector
+  machines, IEEE Transactions on Fuzzy Systems 27~(11) (2019) 2140--2151.
+
+\bibitem{atanassov1986ifs}
+K.~T. Atanassov, Intuitionistic fuzzy sets, Fuzzy Sets and Systems 20~(1)
+  (1986) 87--96.
+
+\bibitem{xie2026iftsvm}
+J.~Xie, J.~Qiu, H.~Wang, D.~Qiu, Improved intuitionistic fuzzy twin support
+  vector machine ensemble training for imbalanced data classification,
+  International Journal of Machine Learning and Cybernetics 17~(2) (2026) 56.
+
+\bibitem{xia2019gb}
+S.~Xia, Y.~Liu, X.~Ding, G.~Wang, H.~Yu, Y.~Luo, Granular ball computing
+  classifiers for efficient, scalable and robust learning, Information Sciences
+  483 (2019) 136--152.
+
+\bibitem{huang2006elm}
+G.-B. Huang, Q.-Y. Zhu, C.-K. Siew, Extreme learning machine: Theory and
+  applications, Neurocomputing 70~(1--3) (2006) 489--501.
+
+\bibitem{shi2021edrvfl}
+Q.~Shi, R.~Katuwal, P.~N. Suganthan, M.~Tanveer, Random vector functional link
+  neural network based ensemble deep learning, Pattern Recognition 117 (2021)
+  107978.
+
+\bibitem{ri2020gmeanelm}
+J.-H. Ri, H.~Kim, G-mean based extreme learning machine for imbalance learning,
+  Digital Signal Processing 98 (2020) 102637.
+
+\bibitem{golub1979gcv}
+G.~H. Golub, M.~Heath, G.~Wahba, Generalized cross-validation as a method for
+  choosing a good ridge parameter, Technometrics 21~(2) (1979) 215--223.
+
+\bibitem{miche2010opelm}
+Y.~Miche, A.~Sorjamaa, P.~Bas, O.~Simula, C.~Jutten, A.~Lendasse, {OP-ELM}:
+  Optimally pruned extreme learning machine, IEEE Transactions on Neural
+  Networks 21~(1) (2010) 158--162.
+
+\bibitem{miche2011tropelm}
+Y.~Miche, M.~van Heeswijk, P.~Bas, O.~Simula, A.~Lendasse, {TROP-ELM}: A
+  double-regularized {ELM} using {LARS} and {Tikhonov} regularization,
+  Neurocomputing 74~(16) (2011) 2413--2421.
+
+\bibitem{shao2016eloo}
+Z.~Shao, M.~J. Er, Efficient leave-one-out cross-validation-based regularized
+  extreme learning machine, Neurocomputing 194 (2016) 260--270.
+
+\bibitem{hong2007kernel}
+X.~Hong, S.~Chen, C.~J. Harris, A kernel-based two-class classifier for
+  imbalanced data sets, IEEE Transactions on Neural Networks 18~(1) (2007)
+  28--41.
+
+\bibitem{gao2020adtelm}
+S.~Gao, W.~Dong, K.~Cheng, X.~Yang, S.~Zheng, H.~Yu, Adaptive decision
+  threshold-based extreme learning machine for classifying imbalanced
+  multi-label data, Neural Processing Letters 52~(3) (2020) 2151--2173.
+
+\bibitem{alcala2011keel}
+J.~Alcal{\'a}-Fdez, A.~Fern{\'a}ndez, J.~Luengo, J.~Derrac, S.~Garc{\'\i}a,
+  L.~S{\'a}nchez, F.~Herrera, {KEEL} data-mining software tool: Data set
+  repository, integration of algorithms and experimental analysis framework,
+  Journal of Multiple-Valued Logic and Soft Computing 17~(2--3) (2011)
+  255--287.
+
+\bibitem{dua2019uci}
+D.~Dua, C.~Graff, {UCI} machine learning repository, University of California,
+  Irvine, School of Information and Computer Sciences,
+  \url{http://archive.ics.uci.edu/ml} (2019).
+
+\bibitem{lemaitre2017imblearn}
+G.~Lema{\^\i}tre, F.~Nogueira, C.~K. Aridas, Imbalanced-learn: A {Python}
+  toolbox to tackle the curse of imbalanced datasets in machine learning,
+  Journal of Machine Learning Research 18~(17) (2017) 1--5.
+
+\bibitem{cox1958lr}
+D.~R. Cox, The regression analysis of binary sequences, Journal of the Royal
+  Statistical Society: Series B 20~(2) (1958) 215--232.
+
+\bibitem{cortes1995svm}
+C.~Cortes, V.~Vapnik, Support-vector networks, Machine Learning 20~(3) (1995)
+  273--297.
+
+\bibitem{breiman2001rf}
+L.~Breiman, Random forests, Machine Learning 45~(1) (2001) 5--32.
+
+\bibitem{geurts2006et}
+P.~Geurts, D.~Ernst, L.~Wehenkel, Extremely randomized trees, Machine Learning
+  63~(1) (2006) 3--42.
+
+\bibitem{freund1997adaboost}
+Y.~Freund, R.~E. Schapire, A decision-theoretic generalization of on-line
+  learning and an application to boosting, Journal of Computer and System
+  Sciences 55~(1) (1997) 119--139.
+
+\bibitem{chen2016xgboost}
+T.~Chen, C.~Guestrin, {XGBoost}: A scalable tree boosting system, in:
+  Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge
+  Discovery and Data Mining, 2016, pp. 785--794.
+
+\bibitem{ke2017lightgbm}
+G.~Ke, Q.~Meng, T.~Finley, T.~Wang, W.~Chen, W.~Ma, Q.~Ye, T.-Y. Liu,
+  {LightGBM}: A highly efficient gradient boosting decision tree, in: Advances
+  in Neural Information Processing Systems, Vol.~30, 2017, pp. 3146--3154.
+
+\bibitem{prokhorenkova2018catboost}
+L.~Prokhorenkova, G.~Gusev, A.~Vorobev, A.~V. Dorogush, A.~Gulin, {CatBoost}:
+  Unbiased boosting with categorical features, in: Advances in Neural
+  Information Processing Systems, Vol.~31, 2018, pp. 6638--6648.
+
+\bibitem{bergstra2012random}
+J.~Bergstra, Y.~Bengio, Random search for hyper-parameter optimization, Journal
+  of Machine Learning Research 13 (2012) 281--305.
+
+\bibitem{demsar2006}
+J.~Dem{\v{s}}ar, Statistical comparisons of classifiers over multiple data
+  sets, Journal of Machine Learning Research 7 (2006) 1--30.
+
+\bibitem{iman1980}
+R.~L. Iman, J.~M. Davenport, Approximations of the critical region of the
+  {F}riedman statistic, Communications in Statistics -- Theory and Methods
+  9~(6) (1980) 571--595.
+
+\bibitem{benavoli2016meanranks}
+A.~Benavoli, G.~Corani, F.~Mangili, Should we really use post-hoc tests based
+  on mean-ranks?, Journal of Machine Learning Research 17~(5) (2016) 1--10.
+
+\bibitem{wilcoxon1945}
+F.~Wilcoxon, Individual comparisons by ranking methods, Biometrics Bulletin
+  1~(6) (1945) 80--83.
+
+\bibitem{holm1979}
+S.~Holm, A simple sequentially rejective multiple test procedure, Scandinavian
+  Journal of Statistics 6~(2) (1979) 65--70.
+
+\bibitem{pedregosa2011sklearn}
+F.~Pedregosa, et~al., Scikit-learn: Machine learning in {Python}, Journal of
+  Machine Learning Research 12 (2011) 2825--2830.
+
+\bibitem{ahmad2017heart}
+T.~Ahmad, A.~Munir, S.~H. Bhatti, M.~Aftab, M.~A. Raza, Survival analysis of
+  heart failure patients: A case study, PLoS ONE 12~(7) (2017) e0181001.
+
+\bibitem{chicco2020heart}
+D.~Chicco, G.~Jurman, Machine learning can predict survival of patients with
+  heart failure from serum creatinine and ejection fraction alone, BMC Medical
+  Informatics and Decision Making 20 (2020) 16.
+
+\bibitem{bupi2026deeptylcv}
+N.~Bupi, H.~Sangaraju, D.~T. Tran, V.~K. Sangaraju, H.~Im, M.~Kim, S.~Lee,
+  B.~Manavalan, {DeepTYLCV}: An interpretable and experimentally validated {AI}
+  model for predicting virulence of different tomato yellow leaf curl virus
+  strains, Plant Communications 7~(5) (2026) 101877.
+\newblock \href {https://doi.org/10.1016/j.xplc.2026.101877}
+  {\path{doi:10.1016/j.xplc.2026.101877}}.
+
+\end{thebibliography}
