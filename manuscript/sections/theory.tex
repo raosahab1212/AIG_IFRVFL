@@ -1,0 +1,117 @@
+\section{Properties}
+\label{sec:theory}
+
+Proposition~\ref{prop:loo} is the classical PRESS identity~\cite{allen1974press} in the form needed here (weighted,
+multi-output, with a penalised intercept); its use for least-squares SVMs is due to Cawley and
+Talbot~\cite{cawley2004loo}. Proposition~\ref{prop:eigpath} extends the spectral evaluation of the ridge path used for
+generalised cross-validation~\cite{golub1979gcv} and for the unweighted regularised ELM~\cite{shao2016eloo} to the
+class-weighted RVFL and to a joint grid of ridge constants and cost exponents. Propositions~\ref{prop:target}
+and~\ref{prop:kfold} motivate the selection of the cost and of the threshold, and the use of a pooled LOO criterion.
+
+\begin{proposition}[Exact weighted LOO outputs]
+\label{prop:loo}
+Let $\B_{(-i)}$ minimise (\ref{eq:ridge}) with the $i$-th term removed and all other weights unchanged. Then
+$0\le s_{ii}<1$ and $\B_{(-i)}^{\top}\bh_i=\bff_{-i}$ as given by (\ref{eq:loo}).
+\end{proposition}
+\begin{pf}
+Write $A=I_P+\lambda H^{\top}\Omega H$ and $Z=\lambda H^{\top}\Omega T$, so $\B=A^{-1}Z$. Removing sample $i$ gives
+$A_{(-i)}=A-\lambda w_i\bh_i\bh_i^{\top}$ and $Z_{(-i)}=Z-\lambda w_i\bh_i\bt_i^{\top}$. Since
+$A\succeq I_P+\lambda w_i\bh_i\bh_i^{\top}$, $\bh_i^{\top}A^{-1}\bh_i\le\|\bh_i\|^2/(1+\lambda w_i\|\bh_i\|^2)$, hence
+$s_{ii}=\lambda w_i\bh_i^{\top}A^{-1}\bh_i<1$ and $A_{(-i)}$ is invertible. By the Sherman--Morrison formula,
+$\bh_i^{\top}A_{(-i)}^{-1}=\bh_i^{\top}A^{-1}/(1-s_{ii})$. Therefore
+$\B_{(-i)}^{\top}\bh_i=Z_{(-i)}^{\top}A_{(-i)}^{-1}\bh_i=(Z^{\top}A^{-1}\bh_i-\lambda w_i\bt_i\bh_i^{\top}A^{-1}\bh_i)/(1-s_{ii})
+=(\bff_i-s_{ii}\bt_i)/(1-s_{ii})$. \qed
+\end{pf}
+
+The weights are held fixed, the usual convention; removing one sample changes the class rarities only by a factor of
+order $1/N_c$.
+
+\begin{proposition}[LOO outputs along the regularisation path]
+\label{prop:eigpath}
+Let $G=H^{\top}\Omega H=VSV^{\top}$ with $V$ orthogonal and $S=\diag(s_1,\dots,s_P)\succeq0$, and let $U=HV$ and
+$d_k(\lambda)=\lambda/(1+\lambda s_k)$. For every $\lambda>0$, the outputs $F(\lambda)=H\B(\lambda)$ and the leverages
+$s_{ii}(\lambda)$ of Proposition~\ref{prop:loo} are given by (\ref{eq:eigpath}). After an $O(NP^2+P^3)$ preprocessing
+step, each further value of $\lambda$ costs $O(NPC)$. Each $s_{ii}(\lambda)$ increases with $\lambda$, and the
+effective degrees of freedom $\sum_i s_{ii}(\lambda)$ increase from 0 to $\operatorname{rank}(G)$.
+\end{proposition}
+\begin{pf}
+$A(\lambda)^{-1}=V\diag\big(1/(1+\lambda s)\big)V^{\top}$, so $\B(\lambda)=V\diag(d(\lambda))V^{\top}H^{\top}\Omega T$
+and $F(\lambda)=U\diag(d(\lambda))V^{\top}H^{\top}\Omega T$. With $V^{\top}\bh_i=U_{i\cdot}^{\top}$,
+$s_{ii}=\lambda w_i\,U_{i\cdot}\diag(1/(1+\lambda s))U_{i\cdot}^{\top}=w_i\sum_kU_{ik}^2d_k(\lambda)$. Forming $G$, $U$
+and $V^{\top}H^{\top}\Omega T$ costs $O(NP^2+NPC)$ and the decomposition $O(P^3)$; per $\lambda$, $F$ costs $O(NPC)$
+and the leverages $O(NP)$. Every $d_k$ increases with $\lambda$ from 0, and $\sum_i w_iU_{ik}^2=s_k$ gives
+$\sum_is_{ii}=\sum_k\lambda s_k/(1+\lambda s_k)\to\#\{k:s_k>0\}$ as $\lambda\to\infty$. \qed
+\end{pf}
+
+\begin{proposition}[Population target of the class cost]
+\label{prop:target}
+Let $\pi_c$ be the class priors and consider the population analogue of the data term of (\ref{eq:ridge}) with
+weights $R_y^{\alpha}\propto\pi_y^{-\alpha}$, minimised over all measurable $\boldsymbol{f}:\R^d\to\R^C$. The minimiser is
+\begin{equation}
+f^{\star}_c(\boldsymbol{x})=\frac{\pi_c^{-\alpha}\,p(c\mid\boldsymbol{x})}{\sum_k\pi_k^{-\alpha}\,p(k\mid\boldsymbol{x})}.
+\end{equation}
+For $\alpha=1$, $\argmax_cf^{\star}_c(\boldsymbol{x})=\argmax_cp(\boldsymbol{x}\mid c)$, the Bayes rule under equal
+priors, which maximises the balanced accuracy $\frac1C\sum_c\Pr(\hat y=c\mid y=c)$. For $\alpha=0$ it is the ordinary
+Bayes rule, and for $\alpha>1$ it favours the minority class beyond the balanced rule.
+\end{proposition}
+\begin{pf}
+Conditionally on $\boldsymbol{x}$, $\sum_c\pi_c^{-\alpha}p(c\mid\boldsymbol{x})\|\boldsymbol{f}-\boldsymbol{e}_c\|^2$
+is minimised by the weighted mean of the one-hot vectors $\boldsymbol{e}_c$, which is $f^{\star}(\boldsymbol{x})$.
+For $\alpha=1$, $p(c\mid\boldsymbol{x})/\pi_c=p(\boldsymbol{x}\mid c)/p(\boldsymbol{x})$. The balanced accuracy equals
+$\frac1C\int\sum_c\mathbb{1}[\hat y(\boldsymbol{x})=c]\,p(\boldsymbol{x}\mid c)\,d\boldsymbol{x}$ and is maximised
+pointwise by $\hat y(\boldsymbol{x})=\argmax_cp(\boldsymbol{x}\mid c)$. \qed
+\end{pf}
+
+For two classes the balanced accuracy is $(1+\mathrm{TPR}-\mathrm{FPR})/2$, the single-threshold quantity that several
+RVFL papers report as ``AUC''; we call it BAcc. A finite-width RVFL with a ridge penalty does not reach $f^{\star}$:
+it is misspecified and the penalty shrinks the outputs toward zero, unevenly for the two classes. The effective cost
+that balances the class recalls therefore differs from $\alpha=1$, and the decision offset that does so differs from
+zero. CS-LOO-RVFL estimates both from the training data. Since
+$\mathrm{G\text{-}mean}=\sqrt{\mathrm{TPR}\cdot\mathrm{TNR}}\le(\mathrm{TPR}+\mathrm{TNR})/2=\mathrm{BAcc}$ with equality
+iff $\mathrm{TPR}=\mathrm{TNR}$, selecting by G-mean prefers, among rules with equal BAcc, the one with balanced class
+recalls.
+
+\begin{proposition}[Exact G-mean threshold]
+\label{prop:threshold}
+For scores $m_1,\dots,m_N$, $\gm(\tau)$ in (\ref{eq:gmean}) is piecewise constant in $\tau$ and changes only at the
+distinct values of $m$. Sorting the scores and scanning the cuts between consecutive distinct values with cumulative
+class counts finds a global maximiser in $O(N\log N)$.
+\end{proposition}
+\begin{pf}
+$\mathrm{TPR}$ and $\mathrm{TNR}$ change only when $\tau$ crosses a score. The scan evaluates every attainable pair
+$(\mathrm{TPR},\mathrm{TNR})$, including ``none'' and ``all'' predicted minority. Taking the midpoint between the two
+scores that bound the best cut places $\tau^{\star}$ strictly inside its optimal interval. \qed
+\end{pf}
+
+\begin{proposition}[Pooled LOO versus $k$-fold selection]
+\label{prop:kfold}
+Let $\hat Q_k(\mathcal{D},\Pi)$ be the $k$-fold estimate of a selection criterion under a random partition $\Pi$.
+\begin{enumerate}
+\item[(a)] Conditionally on $\mathcal{D}$, $\hat Q_k$ has the partition variance $\operatorname{Var}_{\Pi}[\hat Q_k\mid\mathcal{D}]\ge0$,
+whereas the LOO estimate is a deterministic function of $\mathcal{D}$.
+\item[(b)] If the per-fold G-means are averaged, as in common software, then
+\begin{equation}
+\frac1k\sum_{j=1}^{k}\sqrt{\mathrm{TPR}_j\,\mathrm{TNR}_j}\ \le\ \sqrt{\overline{\mathrm{TPR}}\ \overline{\mathrm{TNR}}},
+\qquad \overline{\mathrm{TPR}}=\frac1k\sum_j\mathrm{TPR}_j,\ \overline{\mathrm{TNR}}=\frac1k\sum_j\mathrm{TNR}_j,
+\end{equation}
+with equality iff the vectors $(\mathrm{TPR}_j)_j$ and $(\mathrm{TNR}_j)_j$ are proportional. For stratified folds
+the right-hand side is (up to rounding of the fold sizes) the G-mean of the pooled predictions.
+\item[(c)] Each LOO surrogate is trained on $N-1$ samples, among them at least $N_{c_{\min}}-1$ minority samples; each
+$k$-fold surrogate is trained on about $(1-1/k)N$ samples and loses about $N_{c_{\min}}/k$ minority samples.
+\end{enumerate}
+\end{proposition}
+\begin{pf}
+(a) is the law of total variance, $\operatorname{Var}\hat Q_k=\operatorname{Var}_{\mathcal{D}}\mathbb{E}_{\Pi}[\hat Q_k\mid\mathcal{D}]
++\mathbb{E}_{\mathcal{D}}\operatorname{Var}_{\Pi}[\hat Q_k\mid\mathcal{D}]$, and the LOO partition is unique.
+(b) is the Cauchy--Schwarz inequality $\sum_j\sqrt{a_jb_j}\le\sqrt{\sum_ja_j}\sqrt{\sum_jb_j}$. With equal minority
+counts per fold, the pooled TPR is the mean of the fold TPRs, and likewise for the TNR. (c) is immediate. \qed
+\end{pf}
+
+The gap in (b) grows with the spread of the fold recalls, i.e.\ as the number of minority samples per fold shrinks:
+a fold in which one of three minority samples is missed and another fold with none missed give
+$(\sqrt{2/3\cdot r}+\sqrt{1\cdot r})/2$ against $\sqrt{5/6\cdot r}$ for the same TNR $r$. Because the gap depends on
+the hyper-parameters (smoother models have less spread), fold averaging can change the ranking of candidate
+settings, not only shift it. The LOO criterion is pooled over all $N$ predictions and is computed for every grid
+point at once. These properties do not imply that LOO selection is better in every dataset; LOO estimates can have
+a large variance for unstable learners, although ridge-type estimators are stable. Section~\ref{sec:loostudy}
+measures the net effect.

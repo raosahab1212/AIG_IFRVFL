@@ -1,0 +1,14 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We proposed CS-LOO-RVFL, a cost-sensitive RVFL network that selects its ridge constant, its class-cost exponent and
+its decision threshold by the exact closed-form leave-one-out G-mean and averages five such networks, without any
+resampling. One eigendecomposition per cost exponent yields the LOO outputs of the whole regularisation path, the
+threshold is exact, and the selection is cheaper than a single 3-fold search. On 49 imbalanced benchmarks under
+5$\times$10-fold cross-validation, the model had the best average G-mean rank of 26 models, was significantly better
+than two recent RVFL models for imbalanced data, and was never significantly worse than any competitor, including
+SMOTE pipelines, under-sampling ensembles and class-balanced gradient boosting. The LOO selection matched $k$-fold
+selection in G-mean at 19 to 84 times lower cost and improved the threshold-free metrics, but a pre-registered test of
+its G-mean advantage failed, which we report. Balanced tree ensembles remained ahead in ranking metrics and on two
+real-world applications. Future work should extend the evaluation to multi-class problems and larger datasets, and
+use the eigen-path to make LOO-based trust weighting, which helped under heavy random label noise, affordable.

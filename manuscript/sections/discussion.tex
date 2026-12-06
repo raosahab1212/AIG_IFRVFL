@@ -1,0 +1,59 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{What makes a cost-sensitive RVFL competitive}
+Three findings stand out. First, once the class cost, the ridge constant and the threshold are selected carefully and
+five random hidden layers are averaged, a plain cost-sensitive RVFL reaches the best G-mean rank of 26 models without
+generating or discarding a single sample, and it is not significantly worse than SMOTE pipelines, under-sampling
+ensembles or class-balanced gradient boosting on any of five metrics. Second, the two recent RVFL models for
+imbalanced data that we reimplemented lose to it by 10 to 20 G-mean points. Their designs put the effort into the
+weighting (IF scores, graph regularisation, granular balls) and leave the operating point to the argmax rule and to
+an outer $k$-fold search. Third, the granular-ball IF weighting of our own earlier model adds nothing measurable on
+clean data, while the seed ensemble and the LOO selection do. The lesson we draw is that, for this model class, how
+the operating point and the regularisation are chosen matters more than how the samples are weighted.
+
+\subsection{What the LOO selection does and does not deliver}
+The theory of Section~\ref{sec:theory} predicts that pooled LOO selection avoids the partition variance and the
+fold-averaging bias of $k$-fold selection and uses more of the minority evidence. The experiments confirm the
+direction but not, for the G-mean itself, the significance: in the controlled study LOO selection was ahead of 3-fold
+and 10-fold selection on 26 and 27 of 49 datasets with a smaller regret to the oracle, but the differences were not
+significant, and our pre-registered criterion C3(a) failed. Inside the full model, replacing the LOO selection by a
+3-fold search left the G-mean unchanged but lowered the ROC-AUC, the PR-AUC and the F-measure significantly. A
+plausible reading is that both rules find operating points of similar balance, but the LOO rule picks the
+regularisation more consistently across the five networks of the ensemble, which improves the ranking of the
+minority samples. What the LOO selection delivers unambiguously is cost: 19 to 84 times less selection time, which
+is what makes it affordable to tune the class cost and the threshold of every ensemble member.
+
+\subsection{Operating point versus ranking}
+The models that lead in G-mean and BAcc (CS-LOO-RVFL, the balanced random forest, EasyEnsemble) are not those that
+lead in ROC-AUC, PR-AUC and F-measure (CatBoost, Extra Trees). The first group is optimised for a balanced decision;
+the second ranks the minority samples well and keeps a more conservative operating point, which the precision-based
+F-measure and PR-AUC reward. Practitioners who need a single balanced decision rule get it from CS-LOO-RVFL in one
+closed-form fit; those who need a well-ranked score, for example to set their own threshold later, are better served
+by a class-weighted tree ensemble. On the two real-world applications, both small or high-dimensional tabular
+problems, the best tree ensemble was ahead in every metric, while CS-LOO-RVFL was the best model of the RVFL family on
+both (on the TYLCV data in CV G-mean).
+
+\subsection{Label noise}
+Under minority-only noise, which removes positives, CS-LOO-RVFL kept the highest or second-highest G-mean at every
+rate, and its G-mean dropped by less than one point at 20\% noise, presumably because the class cost and the
+threshold are re-selected on the noisy training data and compensate for the smaller minority class. Under random noise, which mainly adds false positives, models that
+amplify the minority class suffer most, and down-weighting samples that the model contradicts, as the LOO-trusted
+granular weights of AIG-IFRVFL do, helps at high noise rates. Combining both ideas recovered only part of the gain,
+and at a large computational price; a cheaper trust weighting that also uses the eigen-path is a natural next step.
+
+\subsection{Limitations and threats to validity}
+\emph{Pre-registration.} The full study was run after one of the pre-registered criteria had failed
+(Section~\ref{sec:gateresult}); the claims about the LOO selection have been restricted accordingly, and all other
+claims rest on the full study, whose folds, models and tests were fixed in advance.
+\emph{Scope.} All tasks are binary with at most 6,435 samples and 72 features (450 in the case study). For much larger
+$N$, the $O(NP^2)$ cost of every RVFL fit dominates; for multi-class problems the criterion is the geometric mean of
+the class recalls of the argmax rule, which we have not evaluated.
+\emph{Reimplementations.} GB-RVFL, IF-RVFL and GE-IFRVFL-CIL were reimplemented from their papers and tuned with the
+same budget as all other models; unreported details may affect their results, and the published numbers of these
+models were obtained with other protocols.
+\emph{Statistics.} The Wilcoxon tests treat the 49 datasets as independent and the folds of a dataset as one unit;
+datasets from the same source (e.g., the KEEL variants of abalone, ecoli, glass and yeast) are not independent, so
+the $p$-values should be read as approximate.
+\emph{Case-study data.} The labels of the TYLCV descriptor files had to be restored from the sequence files; we
+verified the alignment for every row, but the descriptors themselves were used as received.
