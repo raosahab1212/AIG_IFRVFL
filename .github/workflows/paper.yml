@@ -78,7 +78,7 @@ jobs:
           # commits are attributed to the repository owner (the only contributor of this repository)
           git config user.name "raosahab1212"
           git config user.email "124599001+raosahab1212@users.noreply.github.com"
-          git add -f manuscript/main.pdf manuscript/highlights.pdf manuscript/tables manuscript/figures
+          git add -f manuscript/main.pdf manuscript/main.bbl manuscript/highlights.pdf manuscript/tables manuscript/figures
           git commit -q -m "Build manuscript PDF" || exit 0   # pushes with GITHUB_TOKEN never start new workflow runs
           git pull -q --rebase origin "${GITHUB_REF_NAME}"
           git push -q origin "HEAD:${GITHUB_REF_NAME}"
