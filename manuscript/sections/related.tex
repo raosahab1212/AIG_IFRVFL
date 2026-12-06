@@ -1,0 +1,67 @@
+\section{Related work}
+\label{sec:related}
+
+\subsection{Learning from imbalanced data}
+Resampling methods change the training distribution. SMOTE~\cite{chawla2002smote} interpolates new minority samples
+between minority neighbours and can propagate noisy or borderline minority samples~\cite{napierala2010noisy};
+under-sampling discards majority information unless it is repeated in an ensemble, as in the balanced random
+forest~\cite{chen2004brf}, EasyEnsemble~\cite{liu2009easyensemble} and RUSBoost~\cite{seiffert2010rusboost}.
+Cost-sensitive methods instead weight the loss by class; Elkan~\cite{elkan2001cost} showed how misclassification
+costs translate into a shift of the optimal decision threshold, and threshold moving after training is a simple and
+effective alternative to rebalancing~\cite{collell2018threshold}. Evaluation relies on metrics that weigh the two
+classes equally or focus on the minority class: the geometric mean (G-mean) of the class recalls~\cite{kubat1997},
+the balanced accuracy, the F-measure, and the area under the ROC or precision--recall curve of the minority
+class~\cite{he2009learning}.
+
+\subsection{Fuzzy, intuitionistic-fuzzy and granular weighting}
+Fuzzy support vector machines~\cite{lin2002fsvm} weight every sample by a membership that decreases with its distance
+to its class centre; FSVM-CIL~\cite{batuwita2010fsvmcil} combines such memberships with class weights. IF
+SVMs~\cite{ha2013ifsvm} and IF twin SVMs~\cite{rezvani2019iftsvm} add a non-membership computed from the class
+composition of a kernel neighbourhood, following Atanassov's IF sets~\cite{atanassov1986ifs}, and recent work builds IF
+twin-SVM ensembles for imbalanced data~\cite{xie2026iftsvm}. Granular-ball (GB) computing~\cite{xia2019gb} covers the
+data by balls obtained through recursive 2-means splitting until a purity threshold is reached. In all of these
+methods the fuzzy or granular quantities are computed from a fixed neighbourhood before the classifier is trained.
+
+\subsection{RVFL networks for imbalanced data}
+RVFL networks~\cite{pao1994rvfl} are closely related to extreme learning machines (ELMs)~\cite{huang2006elm}; their
+direct input--output links improve accuracy~\cite{zhang2016rvfl}, and deep and ensemble variants
+exist~\cite{shi2021edrvfl,malik2023rvfl}. For imbalanced data, the weighted ELM~\cite{zong2013welm} weights each
+sample by the inverse frequency of its class, which we call the class-weighted RVFL (CW-RVFL) when direct links are
+added. GE-IFRVFL-CIL~\cite{ganaie2024geifrvfl} combines IF scores, class-imbalance weights and a linear discriminant
+graph regulariser; its special case without the graph and the class weights is the IF-RVFL. GB-RVFL~\cite{sajid2025gbrvfl}
+trains an RVFL on the centres of granular balls. Ri and Kim~\cite{ri2020gmeanelm} replace the squared loss of the ELM
+by a G-mean-based cost. Table~\ref{tab:design} contrasts these designs with ours.
+
+\begin{table}[t]
+\centering
+\caption{Design choices of the RVFL-family models compared in this paper. All have a closed-form output layer.}
+\label{tab:design}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.2cm}}
+\toprule
+Model & Sample weights & Fitted on & Hyper-parameters selected by & Decision \\
+\midrule
+RVFL~\cite{pao1994rvfl} & none & samples & outer $k$-fold search & argmax \\
+CW-RVFL~\cite{zong2013welm} & class rarity $R_c^{\alpha}$ & samples & outer $k$-fold search & argmax \\
+IF-RVFL~\cite{ganaie2024geifrvfl} & IF score (kernel neighbourhood) & samples & outer $k$-fold search & argmax \\
+GE-IFRVFL-CIL~\cite{ganaie2024geifrvfl} & IF score $\times$ class-size ratio, LDA graph & samples & outer $k$-fold search & argmax \\
+GB-RVFL~\cite{sajid2025gbrvfl} & none & granular-ball centres & outer $k$-fold search & argmax \\
+AIG-IFRVFL (earlier version) & class rarity $\times$ LOO-trusted granular IF triple & samples & outer $k$-fold search & argmax \\
+\textbf{CS-LOO-RVFL (ours)} & class rarity $R_c^{\alpha}$ & samples & width: outer search; $\lambda$, $\alpha$, threshold: exact LOO inside the model & LOO G-mean threshold; 5-seed ensemble \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Closed-form leave-one-out and model selection}
+For least-squares models the LOO residuals follow from the hat matrix without refitting, as in the PRESS
+statistic~\cite{allen1974press}; generalised cross-validation~\cite{golub1979gcv} is a rotation-invariant version used
+to choose ridge parameters. Cawley and Talbot~\cite{cawley2004loo} derived fast exact LOO cross-validation for
+(weighted) least-squares SVMs. In the ELM literature, OP-ELM~\cite{miche2010opelm} and TROP-ELM~\cite{miche2011tropelm}
+use the PRESS statistic to prune hidden neurons and to choose a Tikhonov parameter, and the efficient LOO regularised
+ELM of Shao and Er~\cite{shao2016eloo} updates the LOO error for every regularisation parameter to select it
+automatically. These methods minimise a squared LOO error and treat the classes symmetrically. The class costs of
+weighted ELMs are usually fixed to inverse class frequencies~\cite{zong2013welm} or tuned with the other
+hyper-parameters by $k$-fold cross-validation, and the decision threshold is rarely tuned at all. To the best of our knowledge, no RVFL or ELM method selects the class cost and the
+decision threshold jointly with the ridge constant by an exact LOO estimate of the G-mean, and no study has measured
+how such a selection compares with $k$-fold selection when the minority class is small.

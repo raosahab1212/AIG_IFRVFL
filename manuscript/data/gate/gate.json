@@ -1,0 +1,20 @@
+{
+  "C1": true,
+  "C2": true,
+  "C3": false,
+  "M": true,
+  "pass": false,
+  "C1_detail": {
+    "GB-RVFL": true,
+    "GE-IFRVFL-CIL": true
+  },
+  "C3_detail": {
+    "a": false,
+    "b": true,
+    "c": true
+  },
+  "speedup": 83.89403107332065,
+  "n_datasets": 49,
+  "rank_proposed": 6.479591836734694,
+  "best_rank_model": "CS-LOO-RVFL"
+}

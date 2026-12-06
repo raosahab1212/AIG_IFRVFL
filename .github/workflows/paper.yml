@@ -1,0 +1,60 @@
+# Builds the manuscript PDF (tables and figures regenerated from manuscript/data first) and commits it to the branch.
+name: paper
+
+on:
+  push:
+    branches: [claude/manuscript]
+    paths: [manuscript/**, .github/workflows/paper.yml, experiment_utils.py]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: paper-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install numpy pandas scipy scikit-learn matplotlib tabulate
+      - name: Tables and figures from the results
+        run: |
+          python manuscript/make_tables.py
+          python manuscript/make_figures.py
+      - name: Compile
+        uses: xu-cheng/latex-action@v3
+        with:
+          working_directory: manuscript
+          root_file: |
+            main.tex
+            highlights.tex
+      - name: Warnings and page count
+        run: |
+          grep -E "Overfull|undefined|Citation .* undefined|multiply defined" manuscript/main.log | head -40 || true
+          python - <<'PY'
+          import re
+          log = open("manuscript/main.log", errors="ignore").read()
+          m = re.search(r"Output written on main.pdf \((\d+) pages", log)
+          print("pages:", m.group(1) if m else "?")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manuscript
+          path: |
+            manuscript/main.pdf
+            manuscript/highlights.pdf
+            manuscript/main.log
+      - name: Commit the PDF to the branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f manuscript/main.pdf manuscript/highlights.pdf manuscript/tables manuscript/figures
+          git commit -q -m "Build manuscript PDF" || exit 0   # pushes with GITHUB_TOKEN never start new workflow runs
+          git pull -q --rebase origin "${GITHUB_REF_NAME}"
+          git push -q origin "HEAD:${GITHUB_REF_NAME}"
