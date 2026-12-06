@@ -21,7 +21,7 @@ import pandas as pd
 from joblib import Parallel, delayed
 from sklearn.model_selection import StratifiedKFold
 
-from run_experiments import (CANDIDATE_MODELS, COMPETITORS, ML_BALANCED, ML_BASELINES, PROPOSED, REFERENCE,
+from run_experiments import (PREVIOUS, PROPOSED_MODELS, CONTROL_MODELS, IMB_COMPETITORS, CANDIDATE_MODELS, COMPETITORS, ML_BALANCED, ML_BASELINES, PROPOSED, REFERENCE,
                              RVFL_MODELS, run_task)
 
 FILE = "heart_failure_clinical_records_dataset.csv"
@@ -53,7 +53,7 @@ def main():
     ap.add_argument("--out", default="results/application")
     ap.add_argument("--jobs", type=int, default=-1)
     ap.add_argument("--seed", type=int, default=2026)
-    ap.add_argument("--candidate", action="store_true", help="add the proposed AIG-IFRVFL (GIF)")
+    ap.add_argument("--candidate", action="store_true", help="add the proposed CS-LOO-RVFL, the earlier AIG-IFRVFL (GIF) and the imbalance competitors")
     ap.add_argument("--balanced", action="store_true", help="add class-balanced versions of the ML baselines")
     ap.add_argument("--mode", choices=["full", "quick"], default="full", help="quick: 3 folds, 3 configurations")
     a = ap.parse_args()
@@ -61,8 +61,8 @@ def main():
     df = pd.read_csv(Path(a.data) / FILE)
     y = df.pop("DEATH_EVENT").to_numpy().astype(int); X = df.to_numpy(dtype=float)
     models = (ML_BASELINES + (ML_BALANCED if a.balanced else []) + COMPETITORS + list(RVFL_MODELS)
-              + ([PROPOSED] if a.candidate else []))
-    all_models = {**RVFL_MODELS, **CANDIDATE_MODELS}
+              + (IMB_COMPETITORS + [PREVIOUS, PROPOSED] if a.candidate else []))
+    all_models = {**RVFL_MODELS, **CANDIDATE_MODELS, **CONTROL_MODELS, **PROPOSED_MODELS}
     n_splits, n_iter = (3, 3) if a.mode == "quick" else (10, 20)
     main_csv = out / "main_results.csv"
     done = pd.read_csv(main_csv) if main_csv.exists() else pd.DataFrame()

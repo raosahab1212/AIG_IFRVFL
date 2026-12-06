@@ -46,7 +46,8 @@ from sklearn.model_selection import StratifiedKFold
 from sklearn.preprocessing import StandardScaler
 from sklearn.utils.validation import check_is_fitted, check_X_y, check_array
 
-__all__ = ["Ball", "AIGIFRVFL", "make_variant", "VARIANTS", "minority_score"]
+__all__ = ["Ball", "AIGIFRVFL", "SeedEnsemble", "make_variant", "make_cs_loo_rvfl", "VARIANTS", "LOO_LAMBDAS",
+           "minority_score"]
 
 
 # ----------------------------------------------------------------------------
@@ -704,7 +705,32 @@ class AIGIFRVFL(ClassifierMixin, BaseEstimator):
         """Exact leave-one-out G-mean of the current fit (with the G-mean threshold if threshold='auto')."""
         if cf is None:
             return -np.inf
-        F = self._loo_outputs(self.H_, self.w_, self.T_, cf)
+        return self._criterion_from_loo(self._loo_outputs(self.H_, self.w_, self.T_, cf), yi)
+
+    @staticmethod
+    def loo_path(H, w, T, lams):
+        """Exact leave-one-out outputs of the weighted ridge fit for every lam in `lams` from ONE eigendecomposition.
+
+        With G = H^T W H = V diag(s) V^T and d_k(lam) = lam / (1 + lam s_k):
+            Beta(lam) = V diag(d) V^T H^T W T,   F(lam) = (H V) diag(d) (V^T H^T W T),
+            h_i(lam)  = lam w_i h_i^T (I + lam G)^{-1} h_i = w_i sum_k (H V)_ik^2 d_k,
+            F_loo     = (F - h T) / (1 - h)                      (row-wise; exact, no refitting).
+        Cost: O(N P^2 + P^3) once, then O(N P + P C) per lam, instead of O(N P^2 + P^3) per lam.
+        Yields (lam, F_loo) pairs."""
+        G = (H.T * w[None, :]) @ H
+        s_eig, V = np.linalg.eigh(G)
+        s_eig = np.clip(s_eig, 0.0, None)
+        HV = H @ V
+        HV2 = HV ** 2
+        B0 = V.T @ ((H.T * w[None, :]) @ T)
+        for lam in lams:
+            d = lam / (1.0 + lam * s_eig)
+            F = HV @ (d[:, None] * B0)
+            h = np.minimum(w * (HV2 @ d), 1.0 - 1e-12)
+            yield lam, (F - h[:, None] * T) / (1.0 - h[:, None])
+
+    def _criterion_from_loo(self, F, yi):
+        """G-mean of the leave-one-out outputs F (with the G-mean threshold if threshold='auto')."""
         if self.threshold == "auto" and self.n_classes_ == 2:
             k = self._minority_index()
             s = F[:, k] - np.delete(F, k, axis=1).max(axis=1)
@@ -760,13 +786,18 @@ class AIGIFRVFL(ClassifierMixin, BaseEstimator):
             for a in alphas:
                 wa = w_base * np.power(self.R_[yi], a - self.alpha)
                 wa = wa / wa.mean() if self.normalize_weights and wa.mean() > 0 else wa
-                for lam in self.loo_select:
-                    self.lam_ = float(lam)
-                    cf = self._fit_output(yi, wa, Y)
-                    score = self._loo_criterion(yi, cf)
-                    self.loo_path_.append((a, float(lam), score))
+                if self.membership == "ball":          # weights do not depend on lam: whole path, one eigh
+                    scored = [(float(lam), self._criterion_from_loo(F, yi))
+                              for lam, F in self.loo_path(self.H_, wa, Y, self.loo_select)]
+                else:                                   # LOO-trust rounds re-weight per lam: refit each lam
+                    scored = []
+                    for lam in self.loo_select:
+                        self.lam_ = float(lam)
+                        scored.append((float(lam), self._loo_criterion(yi, self._fit_output(yi, wa, Y))))
+                for lam, score in scored:
+                    self.loo_path_.append((a, lam, score))
                     if best is None or score > best[0] + 1e-12:
-                        best = (score, a, float(lam))
+                        best = (score, a, lam)
             _, self.alpha_, self.lam_ = best
             wa = w_base * np.power(self.R_[yi], self.alpha_ - self.alpha)
             wa = wa / wa.mean() if self.normalize_weights and wa.mean() > 0 else wa
@@ -861,7 +892,43 @@ VARIANTS = {
 }
 
 
+# CS-LOO-RVFL: cost-sensitive RVFL whose ridge constant lam, class-cost exponent alpha and decision threshold are
+# selected inside the model by the exact closed-form leave-one-out G-mean (no resampling of either class), averaged
+# over a small ensemble of random hidden layers.
+LOO_LAMBDAS = (1e-2, 1e-1, 1.0, 10.0, 100.0)
+VARIANTS["CS-LOO-RVFL"] = dict(granular=False, alpha=1.0, beta=0.0, target="hard", reliability="none",
+                               fit_on="samples", output_bias=True, threshold="auto", lam=0.1,
+                               loo_select=LOO_LAMBDAS, alpha_grid=(0.5, 1.0, 2.0))
+
+
 def make_variant(name, **overrides):
     params = dict(VARIANTS[name])
     params.update(overrides)
     return AIGIFRVFL(**params)
+
+
+class SeedEnsemble(ClassifierMixin, BaseEstimator):
+    """Average of the decision functions of `n` copies of an estimator that differ only in their random seed
+    (the random hidden layer).  Parameters of the base estimator are set with the prefix `estimator__`."""
+
+    def __init__(self, estimator=None, n=5):
+        self.estimator = estimator
+        self.n = n
+
+    def fit(self, X, y):
+        seed = self.estimator.get_params().get("random_state") or 0
+        self.estimators_ = [clone(self.estimator).set_params(random_state=seed + k).fit(X, y) for k in range(self.n)]
+        self.classes_ = self.estimators_[0].classes_
+        return self
+
+    def decision_function(self, X):
+        return np.mean([e.decision_function(X) for e in self.estimators_], axis=0)
+
+    def predict(self, X):
+        return self.classes_[np.argmax(self.decision_function(X), axis=1)]
+
+
+def make_cs_loo_rvfl(n_ensemble=5, **overrides):
+    """The proposed CS-LOO-RVFL (an ensemble of `n_ensemble` self-tuned cost-sensitive RVFLs)."""
+    base = make_variant("CS-LOO-RVFL", **overrides)
+    return base if n_ensemble <= 1 else SeedEnsemble(base, n_ensemble)

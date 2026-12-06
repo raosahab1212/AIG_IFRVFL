@@ -1,15 +1,34 @@
-# AIG-IFRVFL: Granular-Ball q-Rung Orthopair Fuzzy RVFL for Class-Imbalance Learning
+# CS-LOO-RVFL: Self-Tuning Cost-Sensitive RVFL Networks for Class-Imbalance Learning
 
 This repository contains the code and the experimental results of the paper
 
-> P. Yadav and A. K. Tiwari, "Granular-Ball Intuitionistic-Fuzzy Weighting for Imbalanced Random Vector Functional
-> Link Networks," manuscript, 2026.
+> P. Yadav and A. K. Tiwari, "Closed-form leave-one-out self-tuning of cost-sensitive random vector functional link
+> networks for imbalanced classification," manuscript, 2026 (working title).
 
 If you use this code, please cite the paper (the citation will be updated after publication).
 
 ## Description
 
-The proposed model, **AIG-IFRVFL (GIF)**, combines granular balls, a fuzzy layer and an RVFL network:
+**CS-LOO-RVFL** handles class imbalance without generating or discarding samples (no over- or under-sampling):
+
+1. **Cost-sensitive RVFL.** Each sample is weighted by its class rarity `R_c^alpha` with `R_c = N_max / N_c`; the
+   output layer is the closed-form weighted ridge solution `Beta = (I + lam H^T W H)^{-1} lam H^T W T`, with direct
+   links and an output intercept.
+2. **Exact closed-form leave-one-out self-tuning.** For a fixed hidden layer, the leave-one-out outputs of the
+   weighted ridge fit follow from the hat-matrix diagonal without refitting.  The ridge constant `lam`, the
+   class-cost exponent `alpha in {0.5, 1, 2}` and the decision threshold on the minority score are chosen inside
+   the model by the exact LOO G-mean, i.e. an N-fold validation for the price of one factorisation per setting.
+   This replaces noisy k-fold tuning, which is unreliable when the minority class has only a few samples.
+3. **Seed ensemble.** Five such self-tuned networks with different random hidden layers are averaged.
+
+The mathematical results (exact weighted LOO, the eigen-path for the whole lam path, the population target of the class cost, exact threshold, and why LOO selection beats k-fold selection with few minority samples) are stated and proved in [`THEORY.md`](THEORY.md).
+
+Only the hidden-layer width is left to the outer protocol.  `make_cs_loo_rvfl()` builds the model;
+`test_aig_ifrvfl.py` checks that the closed-form LOO outputs equal brute-force refits.
+
+### Earlier model (now a baseline and an ablation)
+
+The earlier model, **AIG-IFRVFL (GIF)**, combines granular balls, a fuzzy layer and an RVFL network:
 
 1. **Granular balls.** The training set is split into balls by 2-means with a rarity-calibrated (prevalence-balanced)
    purity rule and an adaptive purity threshold, so minority regions are covered by finer balls.
@@ -34,9 +53,14 @@ The repository also contains re-implementations of three published competitors (
 ## Demo
 
 ```python
-from aig_ifrvfl import make_variant
+from aig_ifrvfl import make_cs_loo_rvfl
 
-model = make_variant("AIG-IFRVFL (GIF)", random_state=0)
+model = make_cs_loo_rvfl(n_ensemble=5, hidden_units=100, random_state=0)   # proposed CS-LOO-RVFL
+model.fit(X_train, y_train)
+y_pred = model.predict(X_test)
+
+from aig_ifrvfl import make_variant
+model = make_variant("AIG-IFRVFL (GIF)", random_state=0)                   # earlier granular-ball model
 model.fit(X_train, y_train)
 y_pred = model.predict(X_test)
 scores = model.decision_function(X_test)
@@ -50,12 +74,12 @@ hidden nodes, `n_max` and the temperature are tuned inside the training folds (s
 
 ## Reproducing the experiments
 
-**On GitHub Actions (recommended).** Actions tab -> `experiments` -> Run workflow. `mode = quick` is a smoke test on
-4 datasets; `mode = cv10` (10-fold CV) or `mode = cv10x5` (5 x 10-fold CV) runs every experiment, one job per dataset
-and study, and the merged results are the run's `results` artifact. `datasets = all` uses the 34 core KEEL datasets
-plus 15 larger / harder ones (`core` = the 34 only). `models = pilot` runs the method-selection pilot (candidate
-variants of the proposed model, matched CW-RVFL controls and the main competitors); other model names run only
-those models in the main study.
+**On GitHub Actions (recommended).** Actions tab -> `experiments` -> Run workflow. `mode = cv10x5` (the paper:
+5 x stratified 10-fold CV) runs the main study (one job per dataset and repeat), the label-noise study (one job per
+dataset and noise level), the LOO study and the heart-failure application; `cv10` is a single 10-fold CV and
+`quick` a smoke test on 4 datasets. `datasets = all` uses the 34 core KEEL datasets plus 15 larger / harder ones
+(`core` = the 34 only). Entering model names in `models` runs only those models in the main study. The run's
+`results` artifact contains every merged result and `PAPER_RESULTS.md` (tables and statistical tests).
 
 **On one machine.**
 
@@ -64,19 +88,21 @@ pip install -r requirements-lock.txt     # exact versions used for the results
 python download_keel.py                  # 34 KEEL datasets and the heart-failure data -> data/
 python download_extra.py                 # 15 larger / harder KEEL and UCI imbalanced datasets -> data/
 python test_aig_ifrvfl.py                # unit tests
-python run_experiments.py --balanced --candidate   # main comparison -> results/main/
-python run_noise.py --candidate --schemes random,minority   # label-noise study -> results/noise/
-python run_sensitivity.py --variant "AIG-IFRVFL (GIF)"     # parameter studies -> results/sensitivity/
-python run_application.py --candidate --balanced            # heart-failure mortality -> results/application/
+python run_experiments.py --mode cv10x5 --models "CS-LOO-RVFL,CS-LOO - ensemble,..." --out results/all_main
+python run_noise.py --models "CS-LOO-RVFL,..." --noise 0,0.05,0.1,0.2 --schemes random,minority --out results/all_noise
+python run_loo_study.py                  # LOO selection vs k-fold CV vs oracle; ensemble size -> results/loo_study/
+python run_application.py --candidate --balanced --out results/application_proposed
+python analyze_results.py results        # -> results/PAPER_RESULTS.md
 ```
 
+The model lists of the paper are `MAIN_MODELS` and `NOISE_MODELS` in `.github/workflows/experiments.yml`.
 `run_full_offline.bat` runs all experiments of the proposed model without internet access (see `RUN_OFFLINE.md`).
 Every script accepts `--mode quick` for a short smoke test; `run_experiments.py` and `run_noise.py` also accept
 `--only <datasets>` for a subset. Runs are check-pointed per dataset and resume when restarted.
 
 Protocol: stratified 10-fold cross-validation with min-max normalised features; inside every training fold, each
 model is tuned by a stratified 3-fold random search with 20 configurations, selected by G-mean. Imputation,
-normalisation, class weights and ball construction are fitted on the training folds only. Metrics: accuracy,
+normalisation, class weights, ball construction and SMOTE are fitted on the training folds only; CS-LOO-RVFL searches only its hidden-layer width this way and selects lam, alpha and the threshold internally by exact LOO on the training fold. Metrics: accuracy,
 AUC = (1 + TPR - FPR) / 2, F-measure, G-mean1 = sqrt(TPR * TNR) and G-mean2 = sqrt(precision * recall), with the
 minority class as the positive class; the threshold-free minority ROC-AUC and PR-AUC are also recorded.
 
@@ -100,12 +126,16 @@ each study. `compare_proposed.py` writes the paired comparison of the proposed m
 
 | File | Description |
 |---|---|
-| `aig_ifrvfl.py` | Model: granular balls, granular q-rung orthopair fuzzy layer, weighted RVFL |
+| `aig_ifrvfl.py` | Models: CS-LOO-RVFL (exact-LOO self-tuning, seed ensemble) and the earlier granular-ball AIG-IFRVFL |
 | `competitors.py` | Re-implementations of GB-RVFL, IF-RVFL and GE-IFRVFL-CIL |
 | `experiment_utils.py` | KEEL loader, metrics, Friedman / Nemenyi / Wilcoxon-Holm tests |
 | `run_experiments.py` | Main cross-validation comparison, ablations and candidate variants |
 | `run_noise.py` | Label-noise robustness study (random and minority-only flips) |
-| `run_sensitivity.py` | Parameter effect and sensitivity study |
+| `run_loo_study.py` | LOO selection vs k-fold CV vs oracle, selection cost, ensemble size |
+| `run_case_study.py` | Real-world case study: TYLCV virulence (DeepTYLCV data, `data_case_study/`), 5 x 10-fold CV and independent test set, same protocol |
+| `analyze_results.py` | Paper tables and statistical tests from a merged run (`PAPER_RESULTS.md`) |
+| `download_extra.py` | Downloads the 15 additional KEEL and UCI imbalanced datasets |
+| `run_sensitivity.py` | Ball-parameter study of the earlier model |
 | `run_application.py` | Cardiovascular application (heart-failure mortality) |
 | `compare_proposed.py` | Paired comparison of the proposed model with all other models |
 | `merge_results.py` | Merges the per-dataset results of a split (GitHub Actions) run |

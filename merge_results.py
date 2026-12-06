@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from run_experiments import CANDIDATE_MODELS
+from run_experiments import PROPOSED_MODELS
 
 
 def gather(art, prefix):
@@ -38,13 +38,19 @@ def write(df, folder):
 
 def main(art, out="results"):
     art, out = Path(art), Path(out)
-    proposed = set(CANDIDATE_MODELS)
-    main_df = gather(art, "main")
+    proposed = set(PROPOSED_MODELS)
+    parts = [d for d in (gather(art, "main"), gather(art, "full")) if d is not None]   # gate repeat 0 + repeats 1-4
+    main_df = None
+    if parts:
+        main_df = pd.concat(parts, ignore_index=True)
+        main_df = main_df.drop_duplicates(subset=["dataset", "repeat", "fold", "model"], keep="last")
     if main_df is not None:
         write(main_df, out / "all_main")
         write(main_df[main_df.model.isin(proposed)], out / "proposed")
         write(main_df[~main_df.model.isin(proposed)], out / "main")
     noise_df = gather(art, "noise")
+    if noise_df is not None:
+        noise_df = noise_df.drop_duplicates(subset=["dataset", "repeat", "fold", "scheme", "rate", "model"], keep="last")
     if noise_df is not None:
         write(noise_df, out / "all_noise")
         random = noise_df[noise_df.scheme.isin(["clean", "random"])]
