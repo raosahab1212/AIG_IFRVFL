@@ -12,3 +12,11 @@ results/
 
 # manuscript inputs (results of the GitHub Actions runs) are versioned
 !manuscript/data/
+
+# LaTeX build files
+*.aux
+*.blg
+*.fls
+*.fdb_latexmk
+*.out
+*.spl

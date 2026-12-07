@@ -264,7 +264,23 @@ N.~Bupi, H.~Sangaraju, D.~T. Tran, V.~K. Sangaraju, H.~Im, M.~Kim, S.~Lee,
   B.~Manavalan, {DeepTYLCV}: An interpretable and experimentally validated {AI}
   model for predicting virulence of different tomato yellow leaf curl virus
   strains, Plant Communications 7~(5) (2026) 101877.
-\newblock \href {https://doi.org/10.1016/j.xplc.2026.101877}
-  {\path{doi:10.1016/j.xplc.2026.101877}}.
+
+\bibitem{kubat1998oil}
+M.~Kubat, R.~C. Holte, S.~Matwin, Machine learning for the detection of oil
+  spills in satellite radar images, Machine Learning 30~(2--3) (1998) 195--215.
+
+\bibitem{vanschoren2014openml}
+J.~Vanschoren, J.~N. van Rijn, B.~Bischl, L.~Torgo, {OpenML}: Networked science
+  in machine learning, ACM SIGKDD Explorations Newsletter 15~(2) (2014) 49--60.
+
+\bibitem{nadeau2003inference}
+C.~Nadeau, Y.~Bengio, Inference for the generalization error, Machine Learning
+  52~(3) (2003) 239--281.
+
+\bibitem{bouckaert2004replicability}
+R.~R. Bouckaert, E.~Frank, Evaluating the replicability of significance tests
+  for comparing learning algorithms, in: Advances in Knowledge Discovery and
+  Data Mining (PAKDD 2004), Lecture Notes in Computer Science, Springer,
+  Berlin, Heidelberg, 2004, pp. 3--12.
 
 \end{thebibliography}

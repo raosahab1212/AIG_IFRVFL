@@ -208,9 +208,9 @@ in CV G-mean. On the same test set, DeepTYLCV reports 86.77\% BAcc, 94.86\% ROC-
 single protein-language-model embedding~\cite{bupi2026deeptylcv}. These embeddings carry information that the
 composition descriptors do not, so the comparison shows the value of the representation rather than of the classifier.
 
-\paragraph{Oil spill detection} The oil-spill data of Kubat et al.~\cite{kubat1998oil} describe 937 patches of
-satellite radar images by 49 features; 41 patches contain an oil slick (IR 21.9). We obtained the data from
-OpenML~\cite{vanschoren2014openml} and added this application after the main study. With the protocol of the main
+\paragraph{Oil spill detection} The oil-spill data originate from Kubat et al.~\cite{kubat1998oil}; the version on
+OpenML~\cite{vanschoren2014openml} that we used describes 937 regions of satellite radar images by 49 features, and 41
+regions contain an oil slick (IR 21.9). We added this application after the main study. With the protocol of the main
 study (5$\times$10-fold CV, all 26 models), CS-LOO-RVFL has the highest mean G-mean of all models (85.73\%,
 Table~\ref{tab:oilspill}); of the 19 competitors, EasyEnsemble (84.20\%), AIG-IFRVFL (83.26\%) and balanced AdaBoost
 (83.11\%) come closest, and the two recent RVFL models reach 77.37\% (GE-IFRVFL-CIL) and 68.99\% (GB-RVFL). The gain comes from the

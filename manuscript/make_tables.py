@@ -453,7 +453,7 @@ for k in OT:
     for m, r in OT[k].items():
         assert abs(CC.loc[(k, m), "p_holm"] - r["p_holm"]) < 1e-9 and CC.loc[(k, m), "wins"] == r["wins"], (k, m)
 lines = [r"\begin{table}[t]", r"\centering",
-         r"\caption{Oil spill detection (937 radar image patches, 49 features, 41 oil slicks, IR 21.9), all models: "
+         r"\caption{Oil spill detection (937 radar image regions, 49 features, 41 oil slicks, IR 21.9), all models: "
          r"mean $\pm$ standard deviation over the 50 outer folds of 5$\times$10-fold CV (\%), same protocol as the main "
          r"study; sorted by G-mean. W/L: outer folds on which CS-LOO-RVFL has a higher / lower G-mean than the model; "
          r"$^{*}$: CS-LOO-RVFL significantly better in G-mean (corrected resampled t-test~\cite{nadeau2003inference,"
