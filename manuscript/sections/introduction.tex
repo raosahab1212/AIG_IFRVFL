@@ -51,13 +51,14 @@ The contributions are as follows.
   cross-validation with nested tuning (Section~\ref{sec:setup}): the RVFL family including two recent models for
   imbalanced data~\cite{ganaie2024geifrvfl,sajid2025gbrvfl}, eight class-balanced learners, three resampling-based
   ensembles and two SMOTE pipelines. It is complemented by six ablations, a study of the LOO selection itself, a
-  label-noise study, and two real-world applications. The criteria for the main claims were fixed before the
+  label-noise study, and three real-world applications. The criteria for the main claims were fixed before the
   experiments in an evaluation gate, which we report in full, including the criterion that failed.
 \item \textbf{Findings.} CS-LOO-RVFL has the best average G-mean rank of the 26 models and is never significantly
   worse than any competitor on any of five metrics. The seed ensemble and the LOO selection are the ingredients
   that matter; the granular-ball IF weighting of our earlier model adds nothing on clean data, although that earlier
-  model is more robust under heavy random label noise. Balanced tree ensembles remain stronger in threshold-free ranking metrics and on the two
-  real-world datasets (Section~\ref{sec:results}).
+  model is more robust under heavy random label noise. Balanced tree ensembles remain stronger in threshold-free ranking metrics and on two of the
+  three real-world datasets; on the third, oil-spill detection with 41 minority samples, CS-LOO-RVFL has the highest
+  mean G-mean (Section~\ref{sec:results}).
 \end{itemize}
 
 Section~\ref{sec:related} reviews related work, Section~\ref{sec:method} presents the model,

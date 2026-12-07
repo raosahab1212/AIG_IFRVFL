@@ -15,10 +15,11 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))
-from experiment_utils import (average_ranks, dataset_means, friedman_iman_davenport, nemenyi_cd,  # noqa: E402
+from experiment_utils import (average_ranks, dataset_means, friedman_iman_davenport, holm, nemenyi_cd,  # noqa: E402
                               wilcoxon_vs)
 
 DATA, OUT = ROOT / "data", ROOT / "tables"
@@ -89,6 +90,11 @@ ABLATION_TEXT = {
 
 def short(m):
     return SHORT.get(m, m)
+
+
+def display_short(m):
+    """Plain model name (no citation, no bold) for small print."""
+    return SHORT.get(m, m).replace(r"\textbf{", "").replace("}", "") if m != PROPOSED else "CS-LOO-RVFL"
 
 
 def write(name, text):
@@ -372,8 +378,8 @@ gA = A.groupby("model")
 AM, AS = 100 * gA[[k for k, _ in METRICS]].mean(), 100 * gA[[k for k, _ in METRICS]].std()
 orderA = AM.gmean1.sort_values(ascending=False).index
 lines = [r"\begin{table}[t]", r"\centering",
-         r"\caption{Heart-failure mortality (299 patients, 96 deaths, IR 2.11): mean $\pm$ standard deviation over 10 "
-         r"folds (\%), same protocol and competitors as the main study; sorted by G-mean.}",
+         r"\caption{Heart-failure mortality (299 patients, 96 deaths, IR 2.11), all models: mean $\pm$ standard "
+         r"deviation over 10 folds (\%), same protocol and competitors as the main study; sorted by G-mean.}",
          r"\label{tab:heart}", r"\scriptsize", r"\setlength{\tabcolsep}{3pt}",
          r"\begin{tabular}{l" + "r" * len(METRICS) + "}", r"\toprule",
          "Model & " + " & ".join(lbl for _, lbl in METRICS) + r" \\", r"\midrule"]
@@ -394,7 +400,7 @@ tem, tes = 100 * te.groupby("model")[["gmean1", "balanced_accuracy", "roc_auc_mi
     100 * te.groupby("model")[["gmean1", "balanced_accuracy", "roc_auc_minority", "mcc"]].std()
 orderC = cvm.gmean1.sort_values(ascending=False).index
 lines = [r"\begin{table}[t]", r"\centering",
-         r"\caption{TYLCV virulence case study (450 sequence descriptors; mild strains = minority). Left: 5$\times$10-fold "
+         r"\caption{TYLCV virulence case study, all models (450 sequence descriptors; mild strains = minority). Left: 5$\times$10-fold "
          r"CV on the training set (1,896 ORFs, IR 8.98). Right: models tuned on the training set and evaluated on the "
          r"independent, group-aware test set (474 ORFs, IR 12.54); mean $\pm$ SD over 5 seeds (\%). Sorted by CV "
          r"G-mean. Last row: best single-embedding model reported for the same test set in~\cite{bupi2026deeptylcv} "
@@ -415,6 +421,101 @@ FACTS["tylcv"] = dict(cv_rank=int(list(orderC).index(PROPOSED) + 1), n=len(order
                       cv_top=list(orderC[:3]), cv=cvm.round(2).to_dict(),
                       test_rank_gmean=int(list(tem.gmean1.sort_values(ascending=False).index).index(PROPOSED) + 1),
                       test=tem.round(2).to_dict())
+
+# ------------------------------------------------------------------------------------------------ oil spill
+def corrected_t(d, n_tr, n_te):
+    """Corrected resampled t-test for r x k-fold CV (Nadeau and Bengio 2003; Bouckaert and Frank 2004)."""
+    d = np.asarray(d, float)
+    v = d.var(ddof=1)
+    if v == 0:
+        return 1.0 if d.mean() == 0 else 0.0
+    t = d.mean() / np.sqrt((1.0 / len(d) + n_te / n_tr) * v)
+    return float(2 * stats.t.sf(abs(t), len(d) - 1))
+
+
+O = load(DATA / "oil_spill" / "main_results.csv.gz")
+assert (O.error == "").all() and len(O) == 26 * 50, (len(O), (O.error != "").sum())
+OK_ = ["gmean1", "auc", "roc_auc_minority", "pr_auc_minority", "f_measure", "recall_minority"]
+OM, OS = 100 * O.groupby("model")[OK_].mean(), 100 * O.groupby("model")[OK_].std()
+orderO = OM.gmean1.sort_values(ascending=False).index
+P = {k: O.pivot_table(index=["repeat", "fold"], columns="model", values=k) for k in ["gmean1", "roc_auc_minority"]}
+n_tr, n_te = O.n_train.mean(), O.n_test.mean()
+OCOMP = [m for m in orderO if m != PROPOSED and m not in ABLATIONS]
+OT = {}
+for k in ["gmean1", "roc_auc_minority"]:
+    dd = {m: P[k][PROPOSED] - P[k][m] for m in OCOMP}
+    ph = holm([corrected_t(dd[m], n_tr, n_te) for m in OCOMP])
+    OT[k] = {m: dict(wins=int((dd[m] > 1e-12).sum()), losses=int((dd[m] < -1e-12).sum()), p_holm=float(q))
+             for m, q in zip(OCOMP, ph)}
+# cross-check with the comparison written by run_realworld.py from the same per-fold results
+CC = pd.read_csv(DATA / "oil_spill" / "comparison_competitors.csv").set_index(["metric", "model"])
+for k in OT:
+    for m, r in OT[k].items():
+        assert abs(CC.loc[(k, m), "p_holm"] - r["p_holm"]) < 1e-9 and CC.loc[(k, m), "wins"] == r["wins"], (k, m)
+lines = [r"\begin{table}[t]", r"\centering",
+         r"\caption{Oil spill detection (937 radar image patches, 49 features, 41 oil slicks, IR 21.9), all models: "
+         r"mean $\pm$ standard deviation over the 50 outer folds of 5$\times$10-fold CV (\%), same protocol as the main "
+         r"study; sorted by G-mean. W/L: outer folds on which CS-LOO-RVFL has a higher / lower G-mean than the model; "
+         r"$^{*}$: CS-LOO-RVFL significantly better in G-mean (corrected resampled t-test~\cite{nadeau2003inference,"
+         r"bouckaert2004replicability}, Holm-corrected within the 19 competitors, $\alpha=0.05$).}",
+         r"\label{tab:oilspill}", r"\scriptsize", r"\setlength{\tabcolsep}{3pt}",
+         r"\begin{tabular}{lrrrrrrr}", r"\toprule",
+         r"Model & G-mean & BAcc & ROC-AUC & PR-AUC & F-measure & Recall & W/L \\", r"\midrule"]
+for m in orderO:
+    wl = ""
+    if m in OT["gmean1"]:
+        r = OT["gmean1"][m]
+        wl = f"{r['wins']}/{r['losses']}" + (r"$^{*}$" if r["p_holm"] < 0.05 else "")
+    lines.append(f"{short(m)} & " + " & ".join(f"{OM.loc[m, k]:.2f} $\\pm$ {OS.loc[m, k]:.2f}" for k in OK_) + f" & {wl}" + r" \\")
+lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
+write("tab_oilspill.tex", "\n".join(lines))
+FACTS["oilspill"] = dict(rank_gmean=int(list(orderO).index(PROPOSED) + 1), n=len(orderO), top=list(orderO[:5]),
+                         gmean=OM.gmean1.round(2).to_dict(), roc=OM.roc_auc_minority.round(2).to_dict(),
+                         prauc=OM.pr_auc_minority.round(2).to_dict(), recall=OM.recall_minority.round(2).to_dict(),
+                         fmeasure=OM.f_measure.round(2).to_dict(),
+                         roc_rank=int(list(OM.roc_auc_minority.sort_values(ascending=False).index).index(PROPOSED) + 1),
+                         tests=OT, n_sig_gmean=sum(r["p_holm"] < 0.05 for r in OT["gmean1"].values()),
+                         n_more_wins=sum(r["wins"] > r["losses"] for r in OT["gmean1"].values()))
+
+# ------------------------------------------------------------------------------------------------ applications, RVFL family
+FAMILY = [PROPOSED, "AIG-IFRVFL (GIF)", "RVFL", "CW-RVFL", "IF-RVFL", "GE-IFRVFL-CIL", "GB-RVFL"]
+COLS = [("Heart failure", AM.gmean1, AM.roc_auc_minority), ("TYLCV (test set)", tem.gmean1, tem.roc_auc_minority),
+        ("Oil spill", OM.gmean1, OM.roc_auc_minority)]
+lines = [r"\begin{table}[t]", r"\centering",
+         r"\caption{Applications: CS-LOO-RVFL and the RVFL family (\%). Heart failure: 10-fold CV; TYLCV: models "
+         r"tuned on the training set and evaluated on the independent test set, mean over 5 seeds; oil spill: "
+         r"5$\times$10-fold CV. The last rows give the best model among all compared models (20 for heart failure, "
+         r"26 otherwise) and the rank of CS-LOO-RVFL among them; full results in Appendix~\ref{app:apps}.}",
+         r"\label{tab:apps}", r"\scriptsize", r"\setlength{\tabcolsep}{4pt}",
+         r"\begin{tabular}{lrrrrrr}", r"\toprule",
+         " & " + " & ".join(rf"\multicolumn{{2}}{{c}}{{{t}}}" for t, _, _ in COLS) + r" \\",
+         r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}",
+         "Model & " + " & ".join("G-mean & ROC-AUC" for _ in COLS) + r" \\", r"\midrule"]
+for m in FAMILY:
+    vals = []
+    for _, g, r in COLS:
+        bg, br = g.loc[FAMILY].max(), r.loc[FAMILY].max()
+        vals += [(rf"\textbf{{{g[m]:.2f}}}" if g[m] == bg else f"{g[m]:.2f}"),
+                 (rf"\textbf{{{r[m]:.2f}}}" if r[m] == br else f"{r[m]:.2f}")]
+    lines.append(f"{short(m)} & " + " & ".join(vals) + r" \\")
+lines.append(r"\midrule")
+best_vals, best_names, ranks = [], [], []
+for _, g, r in COLS:
+    for ser in (g, r):
+        b = ser.idxmax()
+        best_vals.append(f"{ser.max():.2f}")
+        best_names.append(r"{\tiny " + display_short(b) + "}")
+        ranks.append(f"{int(ser.rank(ascending=False)[PROPOSED])}/{len(ser)}")
+lines += ["Best of all models & " + " & ".join(best_vals) + r" \\",
+          " & " + " & ".join(best_names) + r" \\",
+          "Rank of CS-LOO-RVFL & " + " & ".join(ranks) + r" \\",
+          r"\bottomrule", r"\end{tabular}", r"\end{table}"]
+write("tab_apps.tex", "\n".join(lines))
+FACTS["apps"] = {t: dict(best_gmean=g.idxmax(), best_gmean_value=round(float(g.max()), 2),
+                         best_roc=r.idxmax(), best_roc_value=round(float(r.max()), 2),
+                         rank_gmean=int(g.rank(ascending=False)[PROPOSED]), rank_roc=int(r.rank(ascending=False)[PROPOSED]),
+                         n=len(g), family=g.loc[FAMILY].round(2).to_dict(), family_roc=r.loc[FAMILY].round(2).to_dict())
+                 for t, g, r in COLS}
 
 (OUT / "keyfacts.json").write_text(json.dumps(FACTS, indent=1, default=float), encoding="utf-8")
 print("tables:", sorted(p.name for p in OUT.glob("*.tex")))

@@ -125,21 +125,34 @@ fig.tight_layout()
 fig.savefig(ROOT / "figures" / "fig_loo_study.pdf", bbox_inches="tight")
 print("figure: fig_loo_study")
 
-# --- TYLCV case study: independent test set
-C = pd.read_csv(ROOT / "data" / "case_study" / "main_results.csv.gz")
-C = C[(C.error.fillna("") == "") & (C.part == "test")]
-g = C.groupby("model")[["gmean1", "mcc"]]
-Mn, Sd = 100 * g.mean(), 100 * g.std().fillna(0)
-order = Mn.gmean1.sort_values().index.tolist()
-fig, axes = plt.subplots(1, 2, figsize=(9.0, 0.26 * len(order) + 1.2), sharey=True)
-for ax, col, lbl in zip(axes, ["gmean1", "mcc"], ["G-mean (%)", "MCC (x100)"]):
-    for yi, m in enumerate(order):
-        c = BLUE if m == "CS-LOO-RVFL" else (AQUA if is_ablation(m) else MUTED)
-        ax.plot([Mn.loc[m, col] - Sd.loc[m, col], Mn.loc[m, col] + Sd.loc[m, col]], [yi, yi], color=c, lw=2,
+# --- applications: the RVFL family, with the best of all compared models as reference (keyfacts.json, make_tables.py)
+import json  # noqa: E402
+
+FACTS = json.loads((ROOT / "tables" / "keyfacts.json").read_text())["apps"]
+FAMILY = ["CS-LOO-RVFL", "AIG-IFRVFL (GIF)", "CW-RVFL", "RVFL", "GE-IFRVFL-CIL", "GB-RVFL", "IF-RVFL"]
+H = pd.read_csv(ROOT / "data" / "application_proposed" / "main_results.csv.gz")
+T = pd.read_csv(ROOT / "data" / "case_study" / "main_results.csv.gz")
+O = pd.read_csv(ROOT / "data" / "oil_spill" / "main_results.csv.gz")
+panels = [("Heart failure", H[H.error.fillna("") == ""], "Heart failure (10-fold CV)"),
+          ("TYLCV (test set)", T[(T.error.fillna("") == "") & (T.part == "test")], "TYLCV (test set, 5 seeds)"),
+          ("Oil spill", O[O.error.fillna("") == ""], "Oil spill (5×10-fold CV)")]
+fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.6), sharey=True)
+for ax, (title, R, unit) in zip(axes, panels):
+    g = 100 * R[R.model.isin(FAMILY)].groupby("model").gmean1.agg(["mean", "std"])
+    for yi, m in enumerate(FAMILY[::-1]):
+        c = BLUE if m == "CS-LOO-RVFL" else MUTED
+        ax.plot([g.loc[m, "mean"] - g.loc[m, "std"], g.loc[m, "mean"] + g.loc[m, "std"]], [yi, yi], color=c, lw=2,
                 solid_capstyle="round")
-        ax.plot(Mn.loc[m, col], yi, "o", ms=7 if m == "CS-LOO-RVFL" else 5, color=c, mec="white", mew=1.0, zorder=3)
-    ax.set_yticks(range(len(order))); ax.set_yticklabels([display(m) for m in order], fontsize=7.5)
-    ax.grid(axis="y", visible=False); ax.set_xlabel(lbl)
+        ax.plot(g.loc[m, "mean"], yi, "o", ms=7 if m == "CS-LOO-RVFL" else 5, color=c, mec="white", mew=1.0, zorder=3)
+    b = FACTS[title]
+    ax.axvline(b["best_gmean_value"], color=ORANGE, lw=1.2, ls="--", zorder=1)
+    ax.text(b["best_gmean_value"] - 0.6, len(FAMILY) - 0.45, f"best of all {b['n']}: {display(b['best_gmean'])}",
+            color=ORANGE, fontsize=7, ha="right", va="center")
+    ax.set_ylim(-0.6, len(FAMILY) - 0.1)
+    ax.set_title(unit, fontsize=9)
+    ax.set_xlabel("G-mean (%)")
+    ax.grid(axis="y", visible=False)
+axes[0].set_yticks(range(len(FAMILY))); axes[0].set_yticklabels([display(m) for m in FAMILY[::-1]], fontsize=8)
 fig.tight_layout()
-fig.savefig(ROOT / "figures" / "fig_case_study.pdf", bbox_inches="tight")
-print("figure: fig_case_study")
+fig.savefig(ROOT / "figures" / "fig_apps.pdf", bbox_inches="tight")
+print("figure: fig_apps")

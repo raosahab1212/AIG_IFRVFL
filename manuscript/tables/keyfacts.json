@@ -353,35 +353,35 @@
   "gmean1": {
    "chi2": 475.99,
    "F": 30.5,
-   "p": 9.286996044184451e-110,
+   "p": 9.286996044178444e-110,
    "CD": 5.683,
    "best": "CS-LOO-RVFL"
   },
   "auc": {
    "chi2": 447.43,
    "F": 27.62,
-   "p": 2.579415657321851e-100,
+   "p": 2.5794156573211177e-100,
    "CD": 5.683,
    "best": "CatBoost (balanced)"
   },
   "roc_auc_minority": {
    "chi2": 400.69,
    "F": 23.33,
-   "p": 1.1850371141158028e-85,
+   "p": 1.1850371141152336e-85,
    "CD": 5.683,
    "best": "CatBoost (balanced)"
   },
   "pr_auc_minority": {
    "chi2": 341.76,
    "F": 18.57,
-   "p": 1.881873812852402e-68,
+   "p": 1.8818738128515537e-68,
    "CD": 5.683,
    "best": "Extra Trees (balanced)"
   },
   "f_measure": {
    "chi2": 290.78,
    "F": 14.94,
-   "p": 1.2521366031940643e-54,
+   "p": 1.2521366031936506e-54,
    "CD": 5.683,
    "best": "CatBoost (balanced)"
   }
@@ -1854,6 +1854,439 @@
     "SMOTE-SVM": 40.51,
     "SVM-RBF (balanced)": 40.68,
     "XGBoost (balanced)": 37.56
+   }
+  }
+ },
+ "oilspill": {
+  "rank_gmean": 1,
+  "n": 26,
+  "top": [
+   "CS-LOO-RVFL",
+   "CS-LOO - class cost",
+   "CS-LOO + granular IF",
+   "CS-LOO - cost selection",
+   "CS-LOO - ensemble"
+  ],
+  "gmean": {
+   "AIG-IFRVFL (GIF)": 83.26,
+   "AdaBoost (balanced)": 83.11,
+   "Balanced RF": 82.29,
+   "CS-LOO + granular IF": 85.15,
+   "CS-LOO - LOO selection": 84.34,
+   "CS-LOO - class cost": 85.53,
+   "CS-LOO - cost selection": 85.07,
+   "CS-LOO - ensemble": 84.7,
+   "CS-LOO - threshold": 83.31,
+   "CS-LOO-RVFL": 85.73,
+   "CW-RVFL": 82.26,
+   "CatBoost (balanced)": 77.36,
+   "EasyEnsemble": 84.2,
+   "Extra Trees (balanced)": 72.6,
+   "GB-RVFL": 68.99,
+   "GE-IFRVFL-CIL": 77.37,
+   "IF-RVFL": 54.34,
+   "LR (balanced)": 82.32,
+   "LightGBM (balanced)": 69.94,
+   "RF (balanced)": 58.58,
+   "RUSBoost": 81.34,
+   "RVFL": 59.15,
+   "SMOTE-LightGBM": 67.69,
+   "SMOTE-SVM": 81.16,
+   "SVM-RBF (balanced)": 80.36,
+   "XGBoost (balanced)": 75.8
+  },
+  "roc": {
+   "AIG-IFRVFL (GIF)": 93.65,
+   "AdaBoost (balanced)": 91.87,
+   "Balanced RF": 93.26,
+   "CS-LOO + granular IF": 93.93,
+   "CS-LOO - LOO selection": 93.27,
+   "CS-LOO - class cost": 94.38,
+   "CS-LOO - cost selection": 93.78,
+   "CS-LOO - ensemble": 93.39,
+   "CS-LOO - threshold": 93.18,
+   "CS-LOO-RVFL": 93.71,
+   "CW-RVFL": 93.0,
+   "CatBoost (balanced)": 93.64,
+   "EasyEnsemble": 92.85,
+   "Extra Trees (balanced)": 94.87,
+   "GB-RVFL": 84.98,
+   "GE-IFRVFL-CIL": 92.69,
+   "IF-RVFL": 89.17,
+   "LR (balanced)": 92.89,
+   "LightGBM (balanced)": 89.84,
+   "RF (balanced)": 93.38,
+   "RUSBoost": 90.96,
+   "RVFL": 92.0,
+   "SMOTE-LightGBM": 92.59,
+   "SMOTE-SVM": 92.52,
+   "SVM-RBF (balanced)": 91.28,
+   "XGBoost (balanced)": 93.17
+  },
+  "prauc": {
+   "AIG-IFRVFL (GIF)": 62.09,
+   "AdaBoost (balanced)": 56.48,
+   "Balanced RF": 59.12,
+   "CS-LOO + granular IF": 63.08,
+   "CS-LOO - LOO selection": 59.81,
+   "CS-LOO - class cost": 66.62,
+   "CS-LOO - cost selection": 61.31,
+   "CS-LOO - ensemble": 58.94,
+   "CS-LOO - threshold": 58.34,
+   "CS-LOO-RVFL": 61.13,
+   "CW-RVFL": 56.87,
+   "CatBoost (balanced)": 64.53,
+   "EasyEnsemble": 58.0,
+   "Extra Trees (balanced)": 67.31,
+   "GB-RVFL": 45.31,
+   "GE-IFRVFL-CIL": 64.95,
+   "IF-RVFL": 59.67,
+   "LR (balanced)": 55.38,
+   "LightGBM (balanced)": 58.47,
+   "RF (balanced)": 62.34,
+   "RUSBoost": 55.44,
+   "RVFL": 66.73,
+   "SMOTE-LightGBM": 61.42,
+   "SMOTE-SVM": 57.2,
+   "SVM-RBF (balanced)": 55.15,
+   "XGBoost (balanced)": 64.63
+  },
+  "recall": {
+   "AIG-IFRVFL (GIF)": 77.2,
+   "AdaBoost (balanced)": 79.3,
+   "Balanced RF": 78.1,
+   "CS-LOO + granular IF": 83.6,
+   "CS-LOO - LOO selection": 82.9,
+   "CS-LOO - class cost": 85.0,
+   "CS-LOO - cost selection": 83.7,
+   "CS-LOO - ensemble": 83.1,
+   "CS-LOO - threshold": 78.6,
+   "CS-LOO-RVFL": 84.0,
+   "CW-RVFL": 78.8,
+   "CatBoost (balanced)": 66.1,
+   "EasyEnsemble": 85.1,
+   "Extra Trees (balanced)": 57.9,
+   "GB-RVFL": 60.8,
+   "GE-IFRVFL-CIL": 65.4,
+   "IF-RVFL": 36.0,
+   "LR (balanced)": 76.5,
+   "LightGBM (balanced)": 55.6,
+   "RF (balanced)": 41.4,
+   "RUSBoost": 78.7,
+   "RVFL": 42.4,
+   "SMOTE-LightGBM": 53.1,
+   "SMOTE-SVM": 74.3,
+   "SVM-RBF (balanced)": 73.2,
+   "XGBoost (balanced)": 63.9
+  },
+  "fmeasure": {
+   "AIG-IFRVFL (GIF)": 44.73,
+   "AdaBoost (balanced)": 38.88,
+   "Balanced RF": 37.47,
+   "CS-LOO + granular IF": 39.11,
+   "CS-LOO - LOO selection": 38.2,
+   "CS-LOO - class cost": 37.72,
+   "CS-LOO - cost selection": 38.42,
+   "CS-LOO - ensemble": 39.2,
+   "CS-LOO - threshold": 41.93,
+   "CS-LOO-RVFL": 40.22,
+   "CW-RVFL": 39.71,
+   "CatBoost (balanced)": 49.9,
+   "EasyEnsemble": 33.02,
+   "Extra Trees (balanced)": 56.51,
+   "GB-RVFL": 38.27,
+   "GE-IFRVFL-CIL": 54.82,
+   "IF-RVFL": 45.23,
+   "LR (balanced)": 41.31,
+   "LightGBM (balanced)": 52.46,
+   "RF (balanced)": 46.83,
+   "RUSBoost": 33.14,
+   "RVFL": 51.92,
+   "SMOTE-LightGBM": 49.98,
+   "SMOTE-SVM": 42.74,
+   "SVM-RBF (balanced)": 40.55,
+   "XGBoost (balanced)": 51.58
+  },
+  "roc_rank": 5,
+  "tests": {
+   "gmean1": {
+    "EasyEnsemble": {
+     "wins": 34,
+     "losses": 12,
+     "p_holm": 1.0
+    },
+    "AIG-IFRVFL (GIF)": {
+     "wins": 21,
+     "losses": 27,
+     "p_holm": 1.0
+    },
+    "AdaBoost (balanced)": {
+     "wins": 29,
+     "losses": 16,
+     "p_holm": 1.0
+    },
+    "LR (balanced)": {
+     "wins": 21,
+     "losses": 27,
+     "p_holm": 1.0
+    },
+    "Balanced RF": {
+     "wins": 30,
+     "losses": 19,
+     "p_holm": 1.0
+    },
+    "CW-RVFL": {
+     "wins": 24,
+     "losses": 23,
+     "p_holm": 1.0
+    },
+    "RUSBoost": {
+     "wins": 38,
+     "losses": 11,
+     "p_holm": 1.0
+    },
+    "SMOTE-SVM": {
+     "wins": 26,
+     "losses": 21,
+     "p_holm": 1.0
+    },
+    "SVM-RBF (balanced)": {
+     "wins": 25,
+     "losses": 18,
+     "p_holm": 1.0
+    },
+    "GE-IFRVFL-CIL": {
+     "wins": 28,
+     "losses": 22,
+     "p_holm": 1.0
+    },
+    "CatBoost (balanced)": {
+     "wins": 31,
+     "losses": 17,
+     "p_holm": 1.0
+    },
+    "XGBoost (balanced)": {
+     "wins": 32,
+     "losses": 18,
+     "p_holm": 1.0
+    },
+    "Extra Trees (balanced)": {
+     "wins": 37,
+     "losses": 13,
+     "p_holm": 0.6284326727842693
+    },
+    "LightGBM (balanced)": {
+     "wins": 36,
+     "losses": 14,
+     "p_holm": 0.6037081195489628
+    },
+    "GB-RVFL": {
+     "wins": 34,
+     "losses": 15,
+     "p_holm": 0.9847366408809399
+    },
+    "SMOTE-LightGBM": {
+     "wins": 34,
+     "losses": 15,
+     "p_holm": 0.5972847539222688
+    },
+    "RVFL": {
+     "wins": 42,
+     "losses": 8,
+     "p_holm": 0.11992190679939659
+    },
+    "RF (balanced)": {
+     "wins": 45,
+     "losses": 5,
+     "p_holm": 0.06107428957555899
+    },
+    "IF-RVFL": {
+     "wins": 47,
+     "losses": 3,
+     "p_holm": 0.01585163955827502
+    }
+   },
+   "roc_auc_minority": {
+    "EasyEnsemble": {
+     "wins": 28,
+     "losses": 20,
+     "p_holm": 1.0
+    },
+    "AIG-IFRVFL (GIF)": {
+     "wins": 19,
+     "losses": 24,
+     "p_holm": 1.0
+    },
+    "AdaBoost (balanced)": {
+     "wins": 29,
+     "losses": 19,
+     "p_holm": 1.0
+    },
+    "LR (balanced)": {
+     "wins": 30,
+     "losses": 17,
+     "p_holm": 1.0
+    },
+    "Balanced RF": {
+     "wins": 29,
+     "losses": 19,
+     "p_holm": 1.0
+    },
+    "CW-RVFL": {
+     "wins": 27,
+     "losses": 16,
+     "p_holm": 1.0
+    },
+    "RUSBoost": {
+     "wins": 32,
+     "losses": 17,
+     "p_holm": 1.0
+    },
+    "SMOTE-SVM": {
+     "wins": 30,
+     "losses": 16,
+     "p_holm": 1.0
+    },
+    "SVM-RBF (balanced)": {
+     "wins": 33,
+     "losses": 15,
+     "p_holm": 1.0
+    },
+    "GE-IFRVFL-CIL": {
+     "wins": 24,
+     "losses": 24,
+     "p_holm": 1.0
+    },
+    "CatBoost (balanced)": {
+     "wins": 25,
+     "losses": 22,
+     "p_holm": 1.0
+    },
+    "XGBoost (balanced)": {
+     "wins": 24,
+     "losses": 19,
+     "p_holm": 1.0
+    },
+    "Extra Trees (balanced)": {
+     "wins": 15,
+     "losses": 32,
+     "p_holm": 1.0
+    },
+    "LightGBM (balanced)": {
+     "wins": 37,
+     "losses": 12,
+     "p_holm": 1.0
+    },
+    "GB-RVFL": {
+     "wins": 37,
+     "losses": 10,
+     "p_holm": 1.0
+    },
+    "SMOTE-LightGBM": {
+     "wins": 25,
+     "losses": 24,
+     "p_holm": 1.0
+    },
+    "RVFL": {
+     "wins": 22,
+     "losses": 25,
+     "p_holm": 1.0
+    },
+    "RF (balanced)": {
+     "wins": 24,
+     "losses": 25,
+     "p_holm": 1.0
+    },
+    "IF-RVFL": {
+     "wins": 35,
+     "losses": 13,
+     "p_holm": 1.0
+    }
+   }
+  },
+  "n_sig_gmean": 1,
+  "n_more_wins": 17
+ },
+ "apps": {
+  "Heart failure": {
+   "best_gmean": "Extra Trees (balanced)",
+   "best_gmean_value": 82.29,
+   "best_roc": "RF (balanced)",
+   "best_roc_value": 91.49,
+   "rank_gmean": 11,
+   "rank_roc": 13,
+   "n": 20,
+   "family": {
+    "CS-LOO-RVFL": 77.98,
+    "AIG-IFRVFL (GIF)": 77.02,
+    "RVFL": 75.63,
+    "CW-RVFL": 76.33,
+    "IF-RVFL": 61.54,
+    "GE-IFRVFL-CIL": 71.9,
+    "GB-RVFL": 76.68
+   },
+   "family_roc": {
+    "CS-LOO-RVFL": 85.62,
+    "AIG-IFRVFL (GIF)": 84.03,
+    "RVFL": 86.04,
+    "CW-RVFL": 84.86,
+    "IF-RVFL": 78.29,
+    "GE-IFRVFL-CIL": 82.87,
+    "GB-RVFL": 84.61
+   }
+  },
+  "TYLCV (test set)": {
+   "best_gmean": "Balanced RF",
+   "best_gmean_value": 83.99,
+   "best_roc": "CatBoost (balanced)",
+   "best_roc_value": 93.36,
+   "rank_gmean": 12,
+   "rank_roc": 14,
+   "n": 26,
+   "family": {
+    "CS-LOO-RVFL": 79.8,
+    "AIG-IFRVFL (GIF)": 79.25,
+    "RVFL": 64.37,
+    "CW-RVFL": 79.06,
+    "IF-RVFL": 66.58,
+    "GE-IFRVFL-CIL": 75.56,
+    "GB-RVFL": 62.25
+   },
+   "family_roc": {
+    "CS-LOO-RVFL": 88.44,
+    "AIG-IFRVFL (GIF)": 87.72,
+    "RVFL": 86.52,
+    "CW-RVFL": 88.09,
+    "IF-RVFL": 83.14,
+    "GE-IFRVFL-CIL": 86.99,
+    "GB-RVFL": 76.23
+   }
+  },
+  "Oil spill": {
+   "best_gmean": "CS-LOO-RVFL",
+   "best_gmean_value": 85.73,
+   "best_roc": "Extra Trees (balanced)",
+   "best_roc_value": 94.87,
+   "rank_gmean": 1,
+   "rank_roc": 5,
+   "n": 26,
+   "family": {
+    "CS-LOO-RVFL": 85.73,
+    "AIG-IFRVFL (GIF)": 83.26,
+    "RVFL": 59.15,
+    "CW-RVFL": 82.26,
+    "IF-RVFL": 54.34,
+    "GE-IFRVFL-CIL": 77.37,
+    "GB-RVFL": 68.99
+   },
+   "family_roc": {
+    "CS-LOO-RVFL": 93.71,
+    "AIG-IFRVFL (GIF)": 93.65,
+    "RVFL": 92.0,
+    "CW-RVFL": 93.0,
+    "IF-RVFL": 89.17,
+    "GE-IFRVFL-CIL": 92.69,
+    "GB-RVFL": 84.98
    }
   }
  }

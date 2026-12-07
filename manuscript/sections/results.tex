@@ -176,14 +176,18 @@ flips; four models highlighted, the other eleven in grey.}
 \subsection{Applications}
 \label{sec:apps}
 
+We applied the protocol of the main study to three real-world problems. Table~\ref{tab:apps} and
+Fig.~\ref{fig:apps} compare CS-LOO-RVFL with the RVFL family, including the two recent RVFL models for imbalanced
+data, and give the best of all compared models as a reference; the results of every model are in
+Appendix~\ref{app:apps}.
+
 \paragraph{Heart-failure mortality} The heart-failure clinical records~\cite{ahmad2017heart,chicco2020heart} contain
 299 patients with 12 clinical features and 96 deaths during follow-up (IR 2.11). With the protocol of the main study
-(one 10-fold CV), the tree ensembles with class weights lead (Table~\ref{tab:heart}): Extra Trees reach 82.29\%
-G-mean and the class-weighted random forest 91.49\% ROC-AUC. CS-LOO-RVFL ranks 11th of 20 models in G-mean (77.98\%, ROC-AUC 85.62\%),
-ahead of the other RVFL-family models (CW-RVFL 76.33\%, GB-RVFL 76.68\%, GE-IFRVFL-CIL 71.90\%). With fold standard
-deviations of 6 to 14 G-mean points, few of these differences can be resolved with 299 patients.
-
-\input{tables/tab_heart}
+(one 10-fold CV), CS-LOO-RVFL has the highest G-mean of the RVFL family (77.98\%, ROC-AUC 85.62\%), ahead of
+AIG-IFRVFL (77.02\%), GB-RVFL (76.68\%), CW-RVFL (76.33\%) and GE-IFRVFL-CIL (71.90\%). Among all 20 models, the tree
+ensembles with class weights lead (Table~\ref{tab:heart}): Extra Trees reach 82.29\% G-mean and the class-weighted
+random forest 91.49\% ROC-AUC, and CS-LOO-RVFL ranks 11th in G-mean. With fold standard deviations of 6 to 14 G-mean
+points, few of these differences can be resolved with 299 patients.
 
 \paragraph{TYLCV virulence} Tomato yellow leaf curl virus (TYLCV) strains differ in the severity of the disease they
 cause; Bupi et al.~\cite{bupi2026deeptylcv} assembled 2,370 open reading frames (ORFs) of global TYLCV isolates labelled
@@ -195,22 +199,36 @@ are interleaved in the row order, which mislabels 18.2\% of the training and 13.
 detectable signal. We therefore took the labels from the headers of the sequence files and verified the row order by
 recomputing the amino-acid composition of every sequence, which matches the first 20 descriptors of every row.
 
-Table~\ref{tab:tylcv} and Fig.~\ref{fig:tylcv} give the results with the protocol of the main study: 5$\times$10-fold
-CV on the training set, and models tuned on the training set and evaluated on the independent test set with five
-seeds. The balanced tree ensembles are again strongest: Extra Trees have the best CV G-mean (79.59\%), and the
-balanced random forest and CatBoost the best test BAcc (84.03\% and 83.58\%). CS-LOO-RVFL ranks 9th of 26 in CV
-G-mean (76.50\%) and 12th in test G-mean (79.80\%, BAcc 79.84\%, ROC-AUC 88.44\%, MCC 37.44\%); it is ahead of
-GE-IFRVFL-CIL (72.16\% CV G-mean; 76.64\% test BAcc) and GB-RVFL (59.97\%; 65.43\%) and close to CW-RVFL and AIG-IFRVFL.
-On the same test set, DeepTYLCV reports 86.77\% BAcc, 94.86\% ROC-AUC and 47.67\% MCC for its best single
-protein-language-model embedding~\cite{bupi2026deeptylcv}. These embeddings carry information that the composition
-descriptors do not, so the comparison shows the value of the representation rather than of the classifier.
+The models were evaluated by 5$\times$10-fold CV on the training set and, after tuning on the training set, on the
+independent test set with five seeds. On the test set, CS-LOO-RVFL has the highest G-mean (79.80\%) and ROC-AUC
+(88.44\%) of the RVFL family, ahead of AIG-IFRVFL (79.25\%), CW-RVFL (79.06\%), GE-IFRVFL-CIL (75.56\%) and GB-RVFL
+(62.25\%). Among all 26 models (Table~\ref{tab:tylcv}), the balanced tree ensembles are strongest: the balanced random
+forest and CatBoost have the best test BAcc (84.03\% and 83.58\%), and CS-LOO-RVFL ranks 12th in test G-mean and 9th
+in CV G-mean. On the same test set, DeepTYLCV reports 86.77\% BAcc, 94.86\% ROC-AUC and 47.67\% MCC for its best
+single protein-language-model embedding~\cite{bupi2026deeptylcv}. These embeddings carry information that the
+composition descriptors do not, so the comparison shows the value of the representation rather than of the classifier.
+
+\paragraph{Oil spill detection} The oil-spill data of Kubat et al.~\cite{kubat1998oil} describe 937 patches of
+satellite radar images by 49 features; 41 patches contain an oil slick (IR 21.9). We obtained the data from
+OpenML~\cite{vanschoren2014openml} and added this application after the main study. With the protocol of the main
+study (5$\times$10-fold CV, all 26 models), CS-LOO-RVFL has the highest mean G-mean of all models (85.73\%,
+Table~\ref{tab:oilspill}); of the 19 competitors, EasyEnsemble (84.20\%), AIG-IFRVFL (83.26\%) and balanced AdaBoost
+(83.11\%) come closest, and the two recent RVFL models reach 77.37\% (GE-IFRVFL-CIL) and 68.99\% (GB-RVFL). The gain comes from the
+minority recall: CS-LOO-RVFL detects 84.0\% of the slicks, against 66.1\% for CatBoost and 57.9\% for Extra Trees,
+whose G-mean is 77.36\% and 72.60\%. The tree ensembles keep the edge in ranking: Extra Trees have the best ROC-AUC
+(94.87\% against 93.71\%, rank 5 of 26) and PR-AUC (67.31\% against 61.13\%). With about four slicks per test fold,
+the standard deviations of the G-mean over the folds are 9 to 27 points. CS-LOO-RVFL has the higher G-mean on more folds than the
+competitor for 17 of the 19 competitors, but the corrected resampled t-test~\cite{nadeau2003inference,
+bouckaert2004replicability}, which accounts for the overlap of the training sets in repeated CV, confirms the
+difference after Holm correction only against IF-RVFL; AIG-IFRVFL and balanced logistic regression have the higher
+G-mean on more folds (27 of 50) than CS-LOO-RVFL (21).
+
+\input{tables/tab_apps}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/fig_case_study.pdf}
-\caption{TYLCV virulence: G-mean (left) and MCC (right) on the independent test set, mean $\pm$ one standard
-deviation over five seeds; CS-LOO-RVFL in blue, its ablations in green.}
-\label{fig:tylcv}
+\includegraphics[width=\textwidth]{figures/fig_apps.pdf}
+\caption{Applications: G-mean of CS-LOO-RVFL (blue) and the RVFL family, mean $\pm$ one standard deviation over the
+folds (heart failure, oil spill) or the five seeds (TYLCV test set). Dashed line: best of all compared models.}
+\label{fig:apps}
 \end{figure}
-
-\input{tables/tab_tylcv}

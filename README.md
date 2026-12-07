@@ -138,6 +138,7 @@ study.
 | `run_loo_study.py` | LOO selection vs k-fold CV vs oracle, selection cost, ensemble size |
 | `run_application.py` | Cardiovascular application (heart-failure mortality) |
 | `run_case_study.py` | Real-world case study: TYLCV virulence (DeepTYLCV data, `data_case_study/`), 5 x 10-fold CV and independent test set, same protocol |
+| `run_realworld.py` | Oil spill application (OpenML `oil_spill`, IR 21.9), same protocol; workflow `realworld.yml` |
 | `novelty_gate.py` | Pre-registered evaluation gate (criteria C1, C2, C3, M) |
 | `merge_results.py` | Merges the per-dataset results of a split (GitHub Actions) run |
 | `analyze_results.py` | Paper tables and statistical tests from a merged run (`PAPER_RESULTS.md`) |
@@ -148,7 +149,7 @@ study.
 | `THEORY.md` | Propositions and proofs |
 | `data_case_study/` | TYLCV descriptors and sequences of the case study |
 | `manuscript/` | Elsevier manuscript, its tables and figures, and the results it is built from (`manuscript/data/`) |
-| `.github/workflows/` | `experiments.yml` (gated experiments), `tests.yml` (unit tests), `paper.yml` (builds the manuscript PDF) |
+| `.github/workflows/` | `experiments.yml` (gated experiments), `realworld.yml` (oil spill application), `tests.yml` (unit tests), `paper.yml` (builds the manuscript PDF) |
 
 ## Remarks
 

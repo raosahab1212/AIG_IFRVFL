@@ -1,4 +1,4 @@
-<!-- extracted from the merge job log of GitHub Actions run 47634495712 (branch claude/case-study, commit 38bf525) -->
+<!-- merged results of GitHub Actions run 47634495712 (commit 38bf525) -->
 # Results of CS-LOO-RVFL
 
 CS-LOO-RVFL: cost-sensitive RVFL whose ridge constant, class-cost exponent and decision threshold are selected inside the model by the exact closed-form leave-one-out G-mean, averaged over five random hidden layers; no over- or under-sampling.  The earlier granular-ball model is reported as `AIG-IFRVFL (GIF)` and as the ablation `CS-LOO + granular IF`.

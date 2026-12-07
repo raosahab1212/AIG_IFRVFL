@@ -1,0 +1,127 @@
+# Oil spill application (run_realworld.py) with the protocol of the main study: 5 x stratified 10-fold CV, all 26
+# models, inner 3-fold randomised search (20 configurations, G-mean). One job per outer fold; the merge job writes
+# REPORT.md, tables and figures and commits them under results/realworld_oil_spill/. Start by hand (Actions tab).
+# The results in manuscript/data/oil_spill/ come from GitHub Actions run 47785278397.
+name: realworld
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read          # download the fold results of an earlier run (RW_REUSE_RUN)
+
+concurrency:
+  group: realworld-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUNBUFFERED: "1"
+  RW_DATASET: oil_spill
+  RW_MODE: paper        # quick = smoke test (3 folds; 15% subsample of large data); paper = the full study
+  RW_REUSE_RUN: ""      # merge the fold results of this earlier run instead of recomputing them
+  MAIN_MODELS: "CS-LOO-RVFL,CS-LOO - ensemble,CS-LOO - LOO selection,CS-LOO - threshold,CS-LOO - cost selection,CS-LOO - class cost,CS-LOO + granular IF,AIG-IFRVFL (GIF),RVFL,CW-RVFL,GB-RVFL,IF-RVFL,GE-IFRVFL-CIL,LR (balanced),SVM-RBF (balanced),RF (balanced),Extra Trees (balanced),AdaBoost (balanced),XGBoost (balanced),LightGBM (balanced),CatBoost (balanced),Balanced RF,EasyEnsemble,RUSBoost,SMOTE-SVM,SMOTE-LightGBM"
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+      reuse: ${{ steps.matrix.outputs.reuse }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - run: pip install -r requirements-lock.txt
+      - run: python test_aig_ifrvfl.py
+      - name: Download and verify the dataset
+        run: python run_realworld.py --dataset "$RW_DATASET" --download data_rw
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rw-data
+          path: data_rw/
+          retention-days: 30
+      - id: matrix
+        run: |
+          python - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, os
+          quick = os.environ["RW_MODE"] == "quick"
+          cells = [{"part": "cv", "repeat": r, "fold": f} for r in range(1 if quick else 5) for f in range(3 if quick else 10)]
+          print("matrix=" + json.dumps({"include": cells}))
+          print("reuse=" + os.environ.get("RW_REUSE_RUN", ""))
+          PY
+
+  run:
+    needs: setup
+    if: needs.setup.outputs.reuse == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.setup.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - run: pip install -r requirements-lock.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: rw-data
+          path: data_rw
+      - name: ${{ matrix.part }} ${{ matrix.repeat }} ${{ matrix.fold }}
+        run: |
+          python run_realworld.py --dataset "$RW_DATASET" --mode "$RW_MODE" --data data_rw --repeat ${{ matrix.repeat }} --fold ${{ matrix.fold }} --models "$MAIN_MODELS" --out out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rw-part-${{ matrix.part }}-${{ matrix.repeat }}-${{ matrix.fold }}
+          path: out/main_results.csv
+          if-no-files-found: ignore
+          retention-days: 30
+
+  merge:
+    needs: [setup, run]
+    if: always() && needs.setup.result == 'success' && (needs.run.result != 'skipped' || needs.setup.outputs.reuse != '')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - run: pip install -r requirements-lock.txt
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+          pattern: rw-part-*
+          run-id: ${{ needs.setup.outputs.reuse || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Merge, report and figures
+        run: |
+          if [ "$RW_MODE" = quick ]; then OUT=results/realworld_${RW_DATASET}_quick; else OUT=results/realworld_${RW_DATASET}; fi
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+          rm -rf "$OUT" && mkdir -p "$OUT"
+          python -c "import glob, pandas as pd; fs = sorted(glob.glob('art/rw-part-*/main_results.csv')); print(len(fs), 'result files'); pd.concat([pd.read_csv(f) for f in fs]).to_csv('$OUT/main_results.csv', index=False)"
+          python run_realworld.py --dataset "$RW_DATASET" --report-only --out "$OUT"
+          gzip -9 -f "$OUT/main_results.csv"
+          ls -la "$OUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rw-results
+          path: ${{ env.OUT }}
+      - name: Commit the results to this branch
+        run: |
+          git config user.name "raosahab1212"
+          git config user.email "124599001+raosahab1212@users.noreply.github.com"
+          git add -f "$OUT"
+          git commit -q -m "Real-world study $RW_DATASET: results ($RW_MODE, run ${{ needs.setup.outputs.reuse || github.run_id }})" || exit 0
+          git pull -q --rebase origin "${GITHUB_REF_NAME}"
+          git push -q origin "HEAD:${GITHUB_REF_NAME}"

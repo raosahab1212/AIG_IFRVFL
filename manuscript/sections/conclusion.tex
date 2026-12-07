@@ -10,5 +10,6 @@ than two recent RVFL models for imbalanced data, and was never significantly wor
 SMOTE pipelines, under-sampling ensembles and class-balanced gradient boosting. The LOO selection matched $k$-fold
 selection in G-mean at 19 to 84 times lower cost and improved the threshold-free metrics, but a pre-specified test of
 its G-mean advantage failed, which we report. Balanced tree ensembles remained ahead in ranking metrics and on two
-real-world applications. Future work should extend the evaluation to multi-class problems and larger datasets, and
+of three real-world applications; on the third, oil-spill detection with 41 minority samples, CS-LOO-RVFL had the
+highest mean G-mean. Future work should extend the evaluation to multi-class problems and larger datasets, and
 use the eigen-path to make LOO-based trust weighting, which was associated with better robustness under heavy random label noise, affordable.

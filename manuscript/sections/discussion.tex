@@ -31,9 +31,11 @@ in the second group; like CS-LOO-RVFL, the balanced random forest and EasyEnsemb
 boosted and randomised trees rank the minority samples well and keep a more conservative operating point (CatBoost
 has 90.28\% accuracy against 88.15\% for CS-LOO-RVFL), which the precision-based metrics reward. Practitioners who need a single balanced decision rule get it from CS-LOO-RVFL in one
 closed-form fit; those who need a well-ranked score, for example to set their own threshold later, are better served
-by a class-weighted tree ensemble. On the two real-world applications, both small or high-dimensional tabular
-problems, the best tree ensemble was ahead in every metric, while CS-LOO-RVFL was the best model of the RVFL family on
-both (on the TYLCV data in CV G-mean).
+by a class-weighted tree ensemble. On the heart-failure and TYLCV applications, the best tree ensemble was ahead in
+every metric, while CS-LOO-RVFL had the highest G-mean of the RVFL family on both. On oil-spill detection, with only
+41 minority samples, CS-LOO-RVFL had the highest mean G-mean of all models, through a higher minority recall, while
+Extra Trees remained ahead in ROC-AUC and PR-AUC; this is the setting in which a self-tuned operating point matters
+most.
 
 \subsection{Label noise}
 Under minority-only noise, which removes positives, CS-LOO-RVFL kept the highest or second-highest G-mean at every
@@ -59,3 +61,6 @@ datasets from the same source (e.g., the KEEL variants of abalone, ecoli, glass 
 the $p$-values should be read as approximate.
 \emph{Case-study data.} The labels of the TYLCV descriptor files had to be restored from the sequence files; we
 verified the alignment for every row, but the descriptors themselves were used as received.
+\emph{Oil-spill application.} It was added after the main study; with about four minority samples per test fold,
+its single-dataset tests have little power, and its result should be read as one further data point rather than as
+a significant difference.

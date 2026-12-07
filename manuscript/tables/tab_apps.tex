@@ -1,0 +1,28 @@
+\begin{table}[t]
+\centering
+\caption{Applications: CS-LOO-RVFL and the RVFL family (\%). Heart failure: 10-fold CV; TYLCV: models tuned on the training set and evaluated on the independent test set, mean over 5 seeds; oil spill: 5$\times$10-fold CV. The last rows give the best model among all compared models (20 for heart failure, 26 otherwise) and the rank of CS-LOO-RVFL among them; full results in Appendix~\ref{app:apps}.}
+\label{tab:apps}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{Heart failure} & \multicolumn{2}{c}{TYLCV (test set)} & \multicolumn{2}{c}{Oil spill} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Model & G-mean & ROC-AUC & G-mean & ROC-AUC & G-mean & ROC-AUC \\
+\midrule
+\textbf{CS-LOO-RVFL} & \textbf{77.98} & 85.62 & \textbf{79.80} & \textbf{88.44} & \textbf{85.73} & \textbf{93.71} \\
+AIG-IFRVFL & 77.02 & 84.03 & 79.25 & 87.72 & 83.26 & 93.65 \\
+RVFL & 75.63 & \textbf{86.04} & 64.37 & 86.52 & 59.15 & 92.00 \\
+CW-RVFL & 76.33 & 84.86 & 79.06 & 88.09 & 82.26 & 93.00 \\
+IF-RVFL & 61.54 & 78.29 & 66.58 & 83.14 & 54.34 & 89.17 \\
+GE-IFRVFL-CIL & 71.90 & 82.87 & 75.56 & 86.99 & 77.37 & 92.69 \\
+GB-RVFL & 76.68 & 84.61 & 62.25 & 76.23 & 68.99 & 84.98 \\
+\midrule
+Best of all models & 82.29 & 91.49 & 83.99 & 93.36 & 85.73 & 94.87 \\
+ & {\tiny Extra Trees (bal.)} & {\tiny RF (bal.)} & {\tiny Balanced RF} & {\tiny CatBoost (bal.)} & {\tiny CS-LOO-RVFL} & {\tiny Extra Trees (bal.)} \\
+Rank of CS-LOO-RVFL & 11/20 & 13/20 & 12/26 & 14/26 & 1/26 & 5/26 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
